@@ -44,6 +44,7 @@ def test_local_run_successful_new_version(subprocess_env_with_mocked_github: dic
         env=env,
         capture_output=True,
         text=True,
+        check=False,
     )
 
     assert result.returncode == 0, f"stdout: {result.stdout}\nstderr: {result.stderr}"
@@ -70,6 +71,7 @@ def test_local_run_fails_on_existing_tag(subprocess_env_with_mocked_github: dict
         env=env,
         capture_output=True,
         text=True,
+        check=False,
     )
 
     assert result.returncode != 0

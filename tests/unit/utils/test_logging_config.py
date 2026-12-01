@@ -16,7 +16,6 @@
 
 import logging
 import sys
-
 from logging import StreamHandler
 
 import pytest
@@ -49,6 +48,7 @@ def validate_logging_config(
 
 
 # setup_logging
+
 
 def test_setup_logging_default_logging_level(mock_logging_setup: MockType, caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.INFO):

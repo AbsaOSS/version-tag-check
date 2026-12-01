@@ -27,6 +27,7 @@ This action is designed to help maintainers and contributors ensure that version
 ## Requirements
 - **GitHub Token**: A GitHub token with permission to fetch repository data such as Issues and Pull Requests.
 - **Python 3.11+**: Ensure you have Python 3.11 installed on your system.
+- **pip**: The action uses the workflow's `pip` once, to fetch a hash-pinned [uv](https://docs.astral.sh/uv/) from PyPI into a temporary directory. uv then installs the action's runtime dependencies. Nothing is added to the job's `PATH`.
 
 ## Inputs
 

@@ -21,7 +21,11 @@ from typing import NoReturn
 import pytest
 from pytest_mock import MockerFixture
 
-from version_tag_check.utils.constants import ERROR_TAG_ALREADY_EXISTS, ERROR_TAG_DOES_NOT_EXIST, ERROR_TAG_INVALID_FORMAT
+from version_tag_check.utils.constants import (
+    ERROR_TAG_ALREADY_EXISTS,
+    ERROR_TAG_DOES_NOT_EXIST,
+    ERROR_TAG_INVALID_FORMAT,
+)
 from version_tag_check.version import Version
 from version_tag_check.version_tag_check_action import VersionTagCheckAction
 
@@ -35,11 +39,15 @@ def _set_inputs(monkeypatch: pytest.MonkeyPatch, version_tag: str, should_exist:
 
 # input validation
 
-@pytest.mark.parametrize("missing_var, error_message", [
-    ("INPUT_GITHUB_TOKEN", "Failure: GITHUB_TOKEN is not set correctly."),
-    ("INPUT_GITHUB_REPOSITORY", "Failure: GITHUB_REPOSITORY is not set correctly."),
-    ("INPUT_VERSION_TAG", "Failure: VERSION_TAG is not set correctly."),
-])
+
+@pytest.mark.parametrize(
+    "missing_var, error_message",
+    [
+        ("INPUT_GITHUB_TOKEN", "Failure: GITHUB_TOKEN is not set correctly."),
+        ("INPUT_GITHUB_REPOSITORY", "Failure: GITHUB_REPOSITORY is not set correctly."),
+        ("INPUT_VERSION_TAG", "Failure: VERSION_TAG is not set correctly."),
+    ],
+)
 def test_validate_inputs_missing_variables(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, missing_var: str, error_message: str
 ) -> None:
@@ -71,17 +79,18 @@ def test_validate_inputs_missing_variables(
 
 # run
 
+
 @pytest.mark.parametrize(
     "version_tag, should_exist, existing_tags",
     [
-        ("v0.0.1", "false", []),                                             # New version with no existing tags
-        ("v0.1.0", "false", []),                                             # New version with no existing tags
-        ("v1.0.0", "false", []),                                             # New version with no existing tags
-        ("v0.0.2", "false", [Version("v0.0.1")]),                            # Patch increment
-        ("v1.2.0", "false", [Version("v1.1.0")]),                            # Minor increment
-        ("v2.0.0", "false", [Version("v1.9.9")]),                            # Major increment
-        ("v2.1.0", "false", [Version("v2.0.5"), Version("v2.0.0")]),         # New Release serie
-        ("v1.5.2", "false", [Version("v2.0.0"), Version("v1.5.1")]),         # Backport increment
+        ("v0.0.1", "false", []),  # New version with no existing tags
+        ("v0.1.0", "false", []),  # New version with no existing tags
+        ("v1.0.0", "false", []),  # New version with no existing tags
+        ("v0.0.2", "false", [Version("v0.0.1")]),  # Patch increment
+        ("v1.2.0", "false", [Version("v1.1.0")]),  # Minor increment
+        ("v2.0.0", "false", [Version("v1.9.9")]),  # Major increment
+        ("v2.1.0", "false", [Version("v2.0.5"), Version("v2.0.0")]),  # New Release serie
+        ("v1.5.2", "false", [Version("v2.0.0"), Version("v1.5.1")]),  # Backport increment
     ],
 )
 def test_run_successful_should_not_exist(
@@ -111,7 +120,7 @@ def test_run_successful_should_not_exist(
 @pytest.mark.parametrize(
     "version_tag, should_exist, existing_tags",
     [
-        ("v0.0.1", "true", [Version("v0.0.1")]),                             # check existence of tag - should exist
+        ("v0.0.1", "true", [Version("v0.0.1")]),  # check existence of tag - should exist
     ],
 )
 def test_run_successful_should_exist(
@@ -139,14 +148,62 @@ def test_run_successful_should_exist(
 @pytest.mark.parametrize(
     "version_tag, should_exist, existing_tags, is_valid_format, is_valid_increment, expected_exit_code, error_message",
     [
-        ("invalid_version", "false", [], False, True, 1, "Version 'invalid_version' does not match the required format"),                                                              # Invalid format
-        ("invalid_version", "false", [Version("v1.0.0")], False, True, 1, "Version 'invalid_version' does not match the required format"),                                             # Invalid format
-        ("v1.0.3", "false", [Version("v1.0.1")], True, False, 1, "New tag v1.0.3 is not one patch higher than the latest tag v1.0.1."),                          # Invalid increment
-        ("v1.0.2", "true", [Version("v1.0.1")], True, False, 1, ERROR_TAG_DOES_NOT_EXIST),                                                    # Tag should exist
-        ("v1.0.0", "false", [Version("v1.0.0")], True, False, 1, ERROR_TAG_ALREADY_EXISTS),                                                    # Tag already exists
-        ("v1.4.1", "false", [Version("v2.0.0"), Version("v1.4.2")], True, False, 1, "New tag v1.4.1 is not one patch higher than the latest tag v1.4.2."),       # Invalid backport increment
-        ("1.0.0", "false", [], False, True, 1, "Version '1.0.0' does not match the required format"),                                                                        # Invalid format and increment
-        ("v3.0.1", "false", [Version("v2.9.9"), Version("v1.0.0")], True, False, 1, "New tag v3.0.1 is not a valid major bump. Latest version: v2.9.9."),        # Invalid version gap
+        (
+            "invalid_version",
+            "false",
+            [],
+            False,
+            True,
+            1,
+            "Version 'invalid_version' does not match the required format",
+        ),  # Invalid format
+        (
+            "invalid_version",
+            "false",
+            [Version("v1.0.0")],
+            False,
+            True,
+            1,
+            "Version 'invalid_version' does not match the required format",
+        ),  # Invalid format
+        (
+            "v1.0.3",
+            "false",
+            [Version("v1.0.1")],
+            True,
+            False,
+            1,
+            "New tag v1.0.3 is not one patch higher than the latest tag v1.0.1.",
+        ),  # Invalid increment
+        ("v1.0.2", "true", [Version("v1.0.1")], True, False, 1, ERROR_TAG_DOES_NOT_EXIST),  # Tag should exist
+        ("v1.0.0", "false", [Version("v1.0.0")], True, False, 1, ERROR_TAG_ALREADY_EXISTS),  # Tag already exists
+        (
+            "v1.4.1",
+            "false",
+            [Version("v2.0.0"), Version("v1.4.2")],
+            True,
+            False,
+            1,
+            "New tag v1.4.1 is not one patch higher than the latest tag v1.4.2.",
+        ),  # Invalid backport increment
+        (
+            "1.0.0",
+            "false",
+            [],
+            False,
+            True,
+            1,
+            "Version '1.0.0' does not match the required format",
+        ),  # Invalid format and increment
+        (
+            "v3.0.1",
+            "false",
+            [Version("v2.9.9"), Version("v1.0.0")],
+            True,
+            False,
+            1,
+            "New tag v3.0.1 is not a valid major bump. Latest version: v2.9.9.",
+        ),  # Invalid version gap
     ],
 )
 def test_run_unsuccessful(
@@ -189,18 +246,19 @@ def test_run_unsuccessful(
 
 # Tests for qualifier support
 
+
 @pytest.mark.parametrize(
     "version_tag, should_exist, existing_tags",
     [
-        ("v1.0.0-SNAPSHOT", "false", []),                                        # First version with qualifier
-        ("v1.0.0-ALPHA", "false", [Version("v1.0.0-SNAPSHOT")]),                 # Qualifier progression
-        ("v1.0.0-BETA", "false", [Version("v1.0.0-ALPHA")]),                     # Qualifier progression
-        ("v1.0.0-RC1", "false", [Version("v1.0.0-BETA")]),                       # Qualifier progression
-        ("v1.0.0-RC2", "false", [Version("v1.0.0-RC1")]),                        # RC progression
-        ("v1.0.0-RELEASE", "false", [Version("v1.0.0-RC2")]),                    # Qualifier progression
-        ("v1.0.0", "false", [Version("v1.0.0-RELEASE")]),                        # Release to bare
-        ("v1.0.0-HF1", "false", [Version("v1.0.0")]),                            # Hotfix after release
-        ("v1.0.0-HF2", "false", [Version("v1.0.0-HF1")]),                        # HF progression
+        ("v1.0.0-SNAPSHOT", "false", []),  # First version with qualifier
+        ("v1.0.0-ALPHA", "false", [Version("v1.0.0-SNAPSHOT")]),  # Qualifier progression
+        ("v1.0.0-BETA", "false", [Version("v1.0.0-ALPHA")]),  # Qualifier progression
+        ("v1.0.0-RC1", "false", [Version("v1.0.0-BETA")]),  # Qualifier progression
+        ("v1.0.0-RC2", "false", [Version("v1.0.0-RC1")]),  # RC progression
+        ("v1.0.0-RELEASE", "false", [Version("v1.0.0-RC2")]),  # Qualifier progression
+        ("v1.0.0", "false", [Version("v1.0.0-RELEASE")]),  # Release to bare
+        ("v1.0.0-HF1", "false", [Version("v1.0.0")]),  # Hotfix after release
+        ("v1.0.0-HF2", "false", [Version("v1.0.0-HF1")]),  # HF progression
     ],
 )
 def test_run_successful_with_qualifiers(
@@ -283,6 +341,7 @@ def test_run_invalid_qualifier(
 
 # Tests for the PEP 440 release candidate "vX.Y.ZrcN"
 
+
 def _mock_tags(mocker: MockerFixture, existing_tags: list[Version]) -> None:
     mock_repository_class = mocker.patch("version_tag_check.version_tag_check_action.GitHubRepository")
     mock_repository_class.return_value.get_all_tags.return_value = existing_tags
@@ -298,13 +357,13 @@ def _raise_on_exit(mocker: MockerFixture) -> None:
 @pytest.mark.parametrize(
     "version_tag, should_exist, existing_tags",
     [
-        ("v0.9.0rc1", "false", [Version("v0.8.1")]),                         # Minor increment
-        ("v0.9.0rc2", "false", [Version("v0.9.0rc1")]),                      # RC progression
-        ("v0.9.0", "false", [Version("v0.9.0rc2")]),                         # RC to bare
-        ("v0.9.0rc2", "false", [Version("v0.9.0-RC1")]),                     # Mixed spellings
-        ("v0.9.0rc1", "true", [Version("v0.9.0rc1")]),                       # Exists in the same spelling
-        ("v0.9.0rc1", "true", [Version("v0.9.0-RC1")]),                      # Exists in the other spelling
-        ("v0.9.0-RC1", "true", [Version("v0.9.0rc1")]),                      # Exists in the other spelling
+        ("v0.9.0rc1", "false", [Version("v0.8.1")]),  # Minor increment
+        ("v0.9.0rc2", "false", [Version("v0.9.0rc1")]),  # RC progression
+        ("v0.9.0", "false", [Version("v0.9.0rc2")]),  # RC to bare
+        ("v0.9.0rc2", "false", [Version("v0.9.0-RC1")]),  # Mixed spellings
+        ("v0.9.0rc1", "true", [Version("v0.9.0rc1")]),  # Exists in the same spelling
+        ("v0.9.0rc1", "true", [Version("v0.9.0-RC1")]),  # Exists in the other spelling
+        ("v0.9.0-RC1", "true", [Version("v0.9.0rc1")]),  # Exists in the other spelling
     ],
 )
 def test_run_successful_with_pep440_rc(
@@ -329,7 +388,7 @@ def test_run_successful_with_pep440_rc(
     "version_tag, should_exist, existing_tags, error_message",
     [
         ("v0.9.0rc3", "false", [Version("v0.9.0")], "New tag v0.9.0rc3 is not greater than the latest tag v0.9.0."),
-        ("v0.9.0rc1", "false", [Version("v0.9.0-RC1")], ERROR_TAG_ALREADY_EXISTS),          # Same release
+        ("v0.9.0rc1", "false", [Version("v0.9.0-RC1")], ERROR_TAG_ALREADY_EXISTS),  # Same release
         ("v0.9.0rc1", "true", [Version("v0.9.0rc2")], ERROR_TAG_DOES_NOT_EXIST),
         ("v0.9.0rc0", "false", [], ERROR_TAG_INVALID_FORMAT.format(tag="v0.9.0rc0")),
         ("v0.9.0rc100", "false", [], ERROR_TAG_INVALID_FORMAT.format(tag="v0.9.0rc100")),
@@ -365,8 +424,8 @@ def test_run_unsuccessful_with_pep440_rc(
         ("v0.9.0rc1", "true", "v0.9.0-RC1"),
         ("v0.9.0-RC1", "true", "v0.9.0rc1"),
         ("v0.9.0rc1", "false", "v0.9.0-RC1"),
-        ("v0.9.0rc1", "true", "v00.09.00rc1"),     # str() renders both as "v0.9.0rc1"
-        ("v0.9.0rc1", "true", "v00.09.00-RC1"),    # warning names the tag as spelled
+        ("v0.9.0rc1", "true", "v00.09.00rc1"),  # str() renders both as "v0.9.0rc1"
+        ("v0.9.0rc1", "true", "v00.09.00-RC1"),  # warning names the tag as spelled
         ("v00.09.00rc1", "true", "v0.9.0rc1"),
     ],
 )
