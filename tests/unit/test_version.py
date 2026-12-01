@@ -14,6 +14,10 @@
 # limitations under the License.
 #
 
+import operator
+from collections.abc import Callable
+from typing import Optional
+
 import pytest
 
 from version_tag_check.version import Version
@@ -35,116 +39,62 @@ def test_is_valid_format_false() -> None:
 
 # __eq__
 
-def test_equality_true() -> None:
-    v1 = Version("v1.2.3")
-    v2 = Version("v1.2.3")
-
-    assert v1 == v2
-
-
-def test_equality_false() -> None:
-    v1 = Version("v1.2.3")
-    v2 = Version("v1.2.4")
-
-    assert not v1 == v2
-
-
-def test_equality_not_valid() -> None:
-    v1 = Version("x1.2.3")
-    v2 = Version("v1.2.4")
-
-    assert not v1 == v2
-
-
-def test_equality_other_not_valid() -> None:
-    v1 = Version("v1.2.3")
-    v2 = Version("x1.2.4")
-
-    assert not v1 == v2
-
-
-def test_equality_other_is_none() -> None:
-    v1 = Version("v1.2.3")
-
-    assert not v1 == None
-
-
-def test_equality_other_is_not_version() -> None:
-    v1 = Version("v1.2.3")
-
-    assert not v1 == "v1.2.3"
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        ("v1.2.3", "v1.2.3", True),
+        ("v1.2.3", "v1.2.4", False),
+        ("x1.2.3", "v1.2.4", False),  # left not valid
+        ("v1.2.3", "x1.2.4", False),  # right not valid
+    ],
+)
+def test_equality(left: str, right: str, expected: bool) -> None:
+    assert (Version(left) == Version(right)) is expected
 
 
 # __lt__
 
-def test_less_than_true() -> None:
-    v1 = Version("v1.2.3")
-    v2 = Version("v1.2.4")
-
-    assert v1 < v2
-
-
-def test_less_than_false() -> None:
-    v1 = Version("v2.0.0")
-    v2 = Version("v1.9.9")
-
-    assert not v1 < v2
-
-
-def test_less_than_not_valid() -> None:
-    v1 = Version("v2.0.0")
-    v2 = Version("x1.9.9")
-
-    assert not v2 < v1
-
-
-def test_less_than_other_not_valid() -> None:
-    v1 = Version("x2.0.0")
-    v2 = Version("v1.9.9")
-
-    assert not v2 < v1
-
-
-def test_less_than_other_is_none() -> None:
-    v = Version("v1.9.9")
-
-    assert not v < None
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        ("v1.2.3", "v1.2.4", True),
+        ("v2.0.0", "v1.9.9", False),
+        ("x1.9.9", "v2.0.0", False),  # left not valid
+        ("v1.9.9", "x2.0.0", False),  # right not valid
+    ],
+)
+def test_less_than(left: str, right: str, expected: bool) -> None:
+    assert (Version(left) < Version(right)) is expected
 
 
 # __gt__
 
-def test_greater_than_true() -> None:
-    v1 = Version("v1.2.3")
-    v2 = Version("v1.2.4")
-
-    assert v2 > v1
-
-
-def test_greater_than_false() -> None:
-    v1 = Version("v2.0.0")
-    v2 = Version("v1.9.9")
-
-    assert not v2 > v1
-
-
-def test_greater_than_not_valid() -> None:
-    v1 = Version("v2.0.0")
-    v2 = Version("x1.9.9")
-
-    assert not v1 > v2
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        ("v1.2.4", "v1.2.3", True),
+        ("v1.9.9", "v2.0.0", False),
+        ("x2.0.0", "v1.9.9", False),  # left not valid
+        ("v2.0.0", "x1.9.9", False),  # right not valid
+    ],
+)
+def test_greater_than(left: str, right: str, expected: bool) -> None:
+    assert (Version(left) > Version(right)) is expected
 
 
-def test_greater_than_other_not_valid() -> None:
-    v1 = Version("x2.0.0")
-    v2 = Version("v1.9.9")
+# __eq__, __lt__, __gt__ with a value that is not a Version
 
-    assert not v1 > v2
-
-
-def test_greater_than_other_is_none() -> None:
-    v = Version("v1.9.9")
-
-    assert not v > None
+@pytest.mark.parametrize(
+    "compare, other",
+    [
+        (operator.eq, None),
+        (operator.eq, "v1.2.3"),  # the same tag as a string is still not a Version
+        (operator.lt, None),
+        (operator.gt, None),
+    ],
+)
+def test_compare_with_non_version(compare: Callable[[Version, object], bool], other: object) -> None:
+    assert compare(Version("v1.2.3"), other) is False
 
 
 # __str__
@@ -166,318 +116,93 @@ def test_str_representation_v_prefix() -> None:
 
 # Qualifier parsing tests
 
-def test_parse_version_without_qualifier() -> None:
-    version = Version("v1.0.0")
-    
+@pytest.mark.parametrize(
+    "version_str, qualifier",
+    [
+        ("v1.0.0", None),
+        ("v1.0.0-SNAPSHOT", "SNAPSHOT"),
+        ("v1.0.0-ALPHA", "ALPHA"),
+        ("v1.0.0-BETA", "BETA"),
+        ("v1.0.0-RC1", "RC1"),
+        ("v1.0.0-RC10", "RC10"),
+        ("v1.0.0-RELEASE", "RELEASE"),
+        ("v1.0.0-HF1", "HF1"),
+        ("v1.0.0-HF10", "HF10"),
+    ],
+)
+def test_parse_version_qualifier(version_str: str, qualifier: Optional[str]) -> None:
+    version = Version(version_str)
+
     assert version.is_valid_format() is True
-    assert version.major == 1
-    assert version.minor == 0
-    assert version.patch == 0
-    assert version.qualifier is None
-    assert str(version) == "v1.0.0"
+    assert (version.major, version.minor, version.patch) == (1, 0, 0)
+    assert version.qualifier == qualifier
+    assert str(version) == version_str
 
 
-def test_parse_version_with_snapshot() -> None:
-    version = Version("v1.0.0-SNAPSHOT")
-    
-    assert version.is_valid_format() is True
-    assert version.major == 1
-    assert version.minor == 0
-    assert version.patch == 0
-    assert version.qualifier == "SNAPSHOT"
-    assert str(version) == "v1.0.0-SNAPSHOT"
-
-
-def test_parse_version_with_alpha() -> None:
-    version = Version("v1.0.0-ALPHA")
-    
-    assert version.is_valid_format() is True
-    assert version.qualifier == "ALPHA"
-    assert str(version) == "v1.0.0-ALPHA"
-
-
-def test_parse_version_with_beta() -> None:
-    version = Version("v1.0.0-BETA")
-    
-    assert version.is_valid_format() is True
-    assert version.qualifier == "BETA"
-    assert str(version) == "v1.0.0-BETA"
-
-
-def test_parse_version_with_rc1() -> None:
-    version = Version("v1.0.0-RC1")
-    
-    assert version.is_valid_format() is True
-    assert version.qualifier == "RC1"
-    assert str(version) == "v1.0.0-RC1"
-
-
-def test_parse_version_with_rc10() -> None:
-    version = Version("v1.0.0-RC10")
-    
-    assert version.is_valid_format() is True
-    assert version.qualifier == "RC10"
-    assert str(version) == "v1.0.0-RC10"
-
-
-def test_parse_version_with_release() -> None:
-    version = Version("v1.0.0-RELEASE")
-    
-    assert version.is_valid_format() is True
-    assert version.qualifier == "RELEASE"
-    assert str(version) == "v1.0.0-RELEASE"
-
-
-def test_parse_version_with_hf1() -> None:
-    version = Version("v1.0.0-HF1")
-    
-    assert version.is_valid_format() is True
-    assert version.qualifier == "HF1"
-    assert str(version) == "v1.0.0-HF1"
-
-
-def test_parse_version_with_hf10() -> None:
-    version = Version("v1.0.0-HF10")
-    
-    assert version.is_valid_format() is True
-    assert version.qualifier == "HF10"
-    assert str(version) == "v1.0.0-HF10"
-
-
-def test_parse_version_with_lowercase_qualifier_invalid() -> None:
-    version = Version("v1.0.0-snapshot")
-    
-    # The regex will reject lowercase qualifiers
-    assert version.is_valid_format() is False
-
-
-def test_parse_version_with_empty_qualifier_invalid() -> None:
-    version = Version("v1.0.0-")
-    
-    # The regex requires at least one character after hyphen
-    assert version.is_valid_format() is False
-
-
-def test_parse_version_with_multiple_hyphens_invalid() -> None:
-    version = Version("v1.0.0-RC1-SNAPSHOT")
-    
-    # The regex [A-Z0-9]+ doesn't match hyphens, so this will be invalid
-    assert version.is_valid_format() is False
+@pytest.mark.parametrize(
+    "version_str",
+    [
+        "v1.0.0-snapshot",      # lowercase qualifier
+        "v1.0.0-alpha",         # lowercase qualifier
+        "v1.0.0-rc1",           # lowercase qualifier
+        "v1.0.0-hf1",           # lowercase qualifier
+        "v1.0.0-",              # qualifier missing after the hyphen
+        "v1.0.0-RC1-SNAPSHOT",  # two qualifiers
+    ],
+)
+def test_parse_version_qualifier_invalid_format(version_str: str) -> None:
+    assert Version(version_str).is_valid_format() is False
 
 
 # Qualifier validation tests
 
-def test_validate_qualifier_none() -> None:
-    version = Version("v1.0.0")
-    is_valid, error = version.is_valid_qualifier()
-    
+@pytest.mark.parametrize(
+    "version_str",
+    [
+        "v1.0.0",  # no qualifier
+        "v1.0.0-SNAPSHOT",
+        "v1.0.0-ALPHA",
+        "v1.0.0-BETA",
+        "v1.0.0-RELEASE",
+        "v1.0.0-RC1",
+        "v1.0.0-RC2",
+        "v1.0.0-RC99",
+        "v1.0.0-HF1",
+        "v1.0.0-HF2",
+        "v1.0.0-HF99",
+    ],
+)
+def test_validate_qualifier_valid(version_str: str) -> None:
+    is_valid, error = Version(version_str).is_valid_qualifier()
+
     assert is_valid is True
     assert error is None
 
 
-def test_validate_qualifier_snapshot() -> None:
-    version = Version("v1.0.0-SNAPSHOT")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is True
-    assert error is None
+@pytest.mark.parametrize(
+    "qualifier",
+    [
+        "RC",         # number required
+        "RC0",        # below RC1
+        "RC001",      # leading zeros not allowed
+        "RC100",      # above RC99
+        "HF",         # number required
+        "HF0",        # below HF1
+        "HF001",      # leading zeros not allowed
+        "HF100",      # above HF99
+        "SNAPSHOT1",  # SNAPSHOT takes no number
+        "BETA1",      # BETA takes no number
+        "UNKNOWN",
+    ],
+)
+def test_validate_qualifier_invalid(qualifier: str) -> None:
+    is_valid, error = Version(f"v1.0.0-{qualifier}").is_valid_qualifier()
 
-
-def test_validate_qualifier_alpha() -> None:
-    version = Version("v1.0.0-ALPHA")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is True
-    assert error is None
-
-
-def test_validate_qualifier_beta() -> None:
-    version = Version("v1.0.0-BETA")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is True
-    assert error is None
-
-
-def test_validate_qualifier_release() -> None:
-    version = Version("v1.0.0-RELEASE")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is True
-    assert error is None
-
-
-def test_validate_qualifier_rc1() -> None:
-    version = Version("v1.0.0-RC1")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is True
-    assert error is None
-
-
-def test_validate_qualifier_rc2() -> None:
-    version = Version("v1.0.0-RC2")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is True
-    assert error is None
-
-
-def test_validate_qualifier_rc99() -> None:
-    version = Version("v1.0.0-RC99")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is True
-    assert error is None
-
-
-def test_validate_qualifier_hf1() -> None:
-    version = Version("v1.0.0-HF1")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is True
-    assert error is None
-
-
-def test_validate_qualifier_hf2() -> None:
-    version = Version("v1.0.0-HF2")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is True
-    assert error is None
-
-
-def test_validate_qualifier_hf99() -> None:
-    version = Version("v1.0.0-HF99")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is True
-    assert error is None
-
-
-def test_validate_qualifier_lowercase_snapshot_invalid() -> None:
-    version = Version("v1.0.0-snapshot")
-    # This won't parse at all
-    assert version.is_valid_format() is False
-
-
-def test_validate_qualifier_lowercase_alpha_invalid() -> None:
-    version = Version("v1.0.0-alpha")
-    # This won't parse at all
-    assert version.is_valid_format() is False
-
-
-def test_validate_qualifier_lowercase_rc1_invalid() -> None:
-    version = Version("v1.0.0-rc1")
-    # This won't parse at all
-    assert version.is_valid_format() is False
-
-
-def test_validate_qualifier_lowercase_hf1_invalid() -> None:
-    version = Version("v1.0.0-hf1")
-    # This won't parse at all
-    assert version.is_valid_format() is False
-
-
-def test_validate_qualifier_rc_without_number_invalid() -> None:
-    version = Version("v1.0.0-RC")
-    is_valid, error = version.is_valid_qualifier()
-    
     assert is_valid is False
-    assert error is not None
-    assert "Invalid qualifier 'RC'" in error
-    assert "RC1-RC99" in error
-
-
-def test_validate_qualifier_rc0_invalid() -> None:
-    version = Version("v1.0.0-RC0")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is False
-    assert error is not None
-    assert "Invalid qualifier 'RC0'" in error
-
-
-def test_validate_qualifier_rc001_invalid() -> None:
-    version = Version("v1.0.0-RC001")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is False
-    assert error is not None
-    assert "Invalid qualifier 'RC001'" in error
-
-
-def test_validate_qualifier_rc100_invalid() -> None:
-    version = Version("v1.0.0-RC100")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is False
-    assert error is not None
-    assert "Invalid qualifier 'RC100'" in error
-
-
-def test_validate_qualifier_hf_without_number_invalid() -> None:
-    version = Version("v1.0.0-HF")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is False
-    assert error is not None
-    assert "Invalid qualifier 'HF'" in error
-    assert "HF1-HF99" in error
-
-
-def test_validate_qualifier_hf0_invalid() -> None:
-    version = Version("v1.0.0-HF0")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is False
-    assert error is not None
-    assert "Invalid qualifier 'HF0'" in error
-
-
-def test_validate_qualifier_hf001_invalid() -> None:
-    version = Version("v1.0.0-HF001")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is False
-    assert error is not None
-    assert "Invalid qualifier 'HF001'" in error
-
-
-def test_validate_qualifier_hf100_invalid() -> None:
-    version = Version("v1.0.0-HF100")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is False
-    assert error is not None
-    assert "Invalid qualifier 'HF100'" in error
-
-
-def test_validate_qualifier_snapshot1_invalid() -> None:
-    version = Version("v1.0.0-SNAPSHOT1")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is False
-    assert error is not None
-    assert "Invalid qualifier 'SNAPSHOT1'" in error
-
-
-def test_validate_qualifier_beta1_invalid() -> None:
-    version = Version("v1.0.0-BETA1")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is False
-    assert error is not None
-    assert "Invalid qualifier 'BETA1'" in error
-
-
-def test_validate_qualifier_unknown_invalid() -> None:
-    version = Version("v1.0.0-UNKNOWN")
-    is_valid, error = version.is_valid_qualifier()
-    
-    assert is_valid is False
-    assert error is not None
-    assert "Invalid qualifier 'UNKNOWN'" in error
+    assert error == (
+        f"Invalid qualifier '{qualifier}'. "
+        "Allowed qualifiers are: SNAPSHOT, ALPHA, BETA, RC1-RC99, RELEASE, HF1-HF99"
+    )
 
 
 # Qualifier comparison tests
