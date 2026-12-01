@@ -63,23 +63,19 @@ qualifier_test_cases = [
     (["v1.0.0-RELEASE"], "v1.0.0", True),
     (["v1.0.0"], "v1.0.0-HF1", True),
     (["v1.0.0-HF1"], "v1.0.0-HF2", True),
-    
     # Invalid backwards qualifier progressions
     (["v1.0.0-RC2"], "v1.0.0-RC1", False),
     (["v1.0.0-ALPHA"], "v1.0.0-SNAPSHOT", False),
     (["v1.0.0"], "v1.0.0-RELEASE", False),
     (["v1.0.0-HF2"], "v1.0.0-HF1", False),
-    
     # Cross-version transitions with qualifiers
     (["v1.0.0"], "v1.0.1-SNAPSHOT", True),
     (["v1.0.0"], "v1.1.0-SNAPSHOT", True),
     (["v1.0.0"], "v2.0.0-SNAPSHOT", True),
     (["v1.0.0-RELEASE"], "v1.0.1-SNAPSHOT", True),
-    
     # Valid patch increment with qualifier reset
     (["v1.0.0"], "v1.0.1-ALPHA", True),
     (["v1.0.0-RELEASE"], "v1.0.1-BETA", True),
-    
     # Full progression from spec examples
     (["v1.0.0-SNAPSHOT"], "v1.0.0-ALPHA", True),
     (["v1.0.0-SNAPSHOT", "v1.0.0-ALPHA"], "v1.0.0-BETA", True),
@@ -87,27 +83,23 @@ qualifier_test_cases = [
     (["v1.0.0-SNAPSHOT", "v1.0.0-ALPHA", "v1.0.0-BETA", "v1.0.0-RC1"], "v1.0.0-RC2", True),
     (["v1.0.0-RC2"], "v1.0.0-RELEASE", True),
     (["v1.0.0-RELEASE"], "v1.0.0", True),
-    
     # Hotfix sequence
     (["v1.0.0-RELEASE", "v1.0.0"], "v1.0.1", True),
     (["v1.0.0", "v1.0.1"], "v1.0.1-HF1", True),
     (["v1.0.0", "v1.0.1", "v1.0.1-HF1"], "v1.0.1-HF2", True),
-    
     # Invalid: skipping qualifiers is still allowed (as long as it increases)
     (["v1.0.0-SNAPSHOT"], "v1.0.0-RC1", True),  # Valid: RC1 > SNAPSHOT
     (["v1.0.0-ALPHA"], "v1.0.0", True),  # Valid: bare > ALPHA
-    
     # Numeric precedence over qualifiers
     (["v1.0.0-ALPHA"], "v1.0.1-SNAPSHOT", True),  # v1.0.1 > v1.0.0 regardless of qualifiers
-    
     # RC ordering
     (["v1.0.0-RC1"], "v1.0.0-RC10", True),  # RC10 > RC1 (numeric comparison)
     (["v1.0.0-RC10"], "v1.0.0-RC2", False),  # RC2 < RC10
-    
-    # HF ordering  
+    # HF ordering
     (["v1.0.0-HF1"], "v1.0.0-HF10", True),  # HF10 > HF1 (numeric comparison)
     (["v1.0.0-HF10"], "v1.0.0-HF2", False),  # HF2 < HF10
 ]
+
 
 @pytest.mark.parametrize("existing_versions_str, new_version_str, expected", qualifier_test_cases)
 def test_is_valid_increment_with_qualifiers(
@@ -127,20 +119,17 @@ pep440_rc_test_cases = [
     (["v0.8.1"], "v0.8.2rc1", True),  # Patch increment
     (["v0.9.0"], "v1.0.0rc1", True),  # Major increment
     (["v0.8.1"], "v0.10.0rc1", False),  # Skipping minor version
-
     # Qualifier progressions
     (["v0.9.0rc1"], "v0.9.0rc2", True),
     (["v0.9.0rc2"], "v0.9.0", True),
     (["v0.9.0rc9"], "v0.9.0rc10", True),  # Numeric comparison
     (["v0.9.0-BETA"], "v0.9.0rc1", True),
     (["v0.9.0rc2"], "v0.9.0-RELEASE", True),
-
     # Backwards or equal
     (["v0.9.0"], "v0.9.0rc3", False),
     (["v0.9.0rc2"], "v0.9.0rc1", False),
     (["v0.9.0rc10"], "v0.9.0rc9", False),
     (["v0.9.0rc1"], "v0.9.0rc1", False),
-
     # Mixed spellings: one release, ordered together
     (["v0.9.0-RC1"], "v0.9.0rc1", False),  # Same release
     (["v0.9.0rc1"], "v0.9.0-RC1", False),  # Same release
@@ -149,7 +138,6 @@ pep440_rc_test_cases = [
     (["v0.9.0-RC3"], "v0.9.0rc2", False),
     (["v0.8.1", "v0.9.0rc1", "v0.9.0-RC2"], "v0.9.0rc3", True),
     (["v0.8.1", "v0.9.0rc1", "v0.9.0-RC2"], "v0.9.0", True),
-
     # Backport patch next to a release candidate of the next minor
     (["v0.8.1", "v0.9.0rc1"], "v0.8.2", True),
 ]

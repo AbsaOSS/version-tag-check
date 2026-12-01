@@ -1,33 +1,60 @@
 # Version Tag Checker Developer Guide
 
 - [Project Setup](#project-setup)
+- [Quality Gates with Make](#quality-gates-with-make)
 - [Run Scripts Locally](#run-scripts-locally)
-- [Run Pylint Check Locally](#run-pylint-check-locally)
-- [Run Black Tool Locally](#run-black-tool-locally)
+- [Lint and Format with Ruff](#lint-and-format-with-ruff)
 - [Run mypy Tool Locally](#run-mypy-tool-locally)
 - [Run Unit Tests with Pytest](#run-unit-tests-with-pytest)
 - [Run Integration Tests with Pytest](#run-integration-tests-with-pytest)
 - [Code Coverage with pytest-cov](#code-coverage-with-pytest-cov)
+- [Audit Dependencies with uv](#audit-dependencies-with-uv)
+- [Manage Dependencies](#manage-dependencies)
 - [Releasing](#releasing)
 - [Development Flow with GitHub Copilot](#development-flow-with-github-copilot)
 
 ## Project Setup
 
-If you need to build the action locally, follow these steps for project setup:
+The project uses [uv](https://docs.astral.sh/uv/) for the Python environment and dependencies, and GNU Make to run the quality gates.
 
 ### Prepare the Environment
 
-```shell
-python3 --version
-```
+- Python 3.11 or later: `python3 --version`
+- uv 0.12 or later: `uv --version`, see the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/)
+- GNU Make: `make --version`. On Windows, run the commands from Git Bash or WSL.
 
 ### Set Up Python Environment
 
 ```shell
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+make setup
 ```
+
+`make setup` runs `uv sync --locked`. It creates `.venv` and installs the runtime and dev dependencies pinned in `uv.lock`.
+You don't need to activate the environment: every Make target runs its tool through `uv run`.
+To call a tool yourself, prefix it with `uv run`, e.g. `uv run pytest tests/unit/test_version.py`.
+
+---
+## Quality Gates with Make
+
+The `Makefile` holds every quality gate. CI (`.github/workflows/test.yml`) runs the same targets, one per job,
+so a passing `make check` means the pull request checks pass too.
+
+| Target                  | What it runs                                                    | CI job            |
+|-------------------------|-----------------------------------------------------------------|-------------------|
+| `make setup`            | `uv sync --locked`                                              | -                 |
+| `make lint`             | Ruff lint, security (`S`) and complexity (`C90`) rules included | Ruff Lint         |
+| `make format`           | Ruff formatter, rewrites the files                              | -                 |
+| `make format-check`     | Ruff formatter in check mode                                    | Ruff Format Check |
+| `make mypy`             | mypy over the whole repository, tests included                  | Mypy Type Check   |
+| `make test-unit`        | Unit tests with coverage, failing under 80 %                    | Unit Tests        |
+| `make test-integration` | Integration tests                                               | Integration Tests |
+| `make audit`            | `uv audit` of the runtime and dev dependencies                  | Dependency Audit  |
+| `make check`            | Every gate above, in this order                                 | -                 |
+
+Run `make` or `make help` to list the targets.
+
+Every target passes `--locked`, so it fails when `uv.lock` does not match `pyproject.toml`.
+Run `uv lock` after you edit the dependencies by hand, see [Manage Dependencies](#manage-dependencies).
 
 ---
 ## Run Scripts Locally
@@ -37,16 +64,8 @@ Create a `run_local.sh` file and place it in the project root.
 ```bash
 #!/bin/bash
 
-# Ensure that Python virtual environment is activated
-if [ ! -d ".venv" ]; then
-  echo "Python virtual environment not found. Creating one..."
-  python3 -m venv .venv
-fi
-
-source .venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
+# Create .venv and install the dependencies from uv.lock
+uv sync --locked
 
 # Check if GITHUB_TOKEN is set
 if [ -z "$GITHUB_TOKEN" ]; then
@@ -60,7 +79,7 @@ export INPUT_VERSION_TAG="v1.2.3"
 export INPUT_GITHUB_REPOSITORY="AbsaOSS/version-tag-check"
 
 # Run the main script
-python main.py
+uv run python main.py
 ```
 
 ### Make the script executable
@@ -78,80 +97,47 @@ Now you can run the script anytime with:
 ```
 
 ---
-## Run Pylint Check Locally
+## Lint and Format with Ruff
 
-This project uses the [Pylint](https://pypi.org/project/pylint/) tool for static code analysis.
-Pylint analyses your code without actually running it.
-It checks for errors, enforces coding standards, looks for code smells, etc.
-We do exclude the `tests/` file from the Pylint check.
+This project uses [Ruff](https://docs.astral.sh/ruff/) as its linter and formatter.
+The configuration is in `pyproject.toml` under `[tool.ruff]`, and the maximum line length is 120 characters.
+Ruff checks the whole repository, the `tests/` directory included.
 
-Pylint displays a global evaluation score for the code, rated out of a maximum score of 10.0.
-We aim to keep our Pylint score above 9.5.
+The lint rules cover:
 
-Follow these steps to run Pylint check locally:
+- style, unused code, import order, naming and missing docstrings (`E`, `W`, `F`, `I`, `N`, `D1`)
+- likely bugs and outdated syntax (`B`, `UP`)
+- Pylint rules (`PL`), keeping the argument, branch, return and statement limits of the former `.pylintrc`
+- security issues (`S`, the flake8-bandit rules)
+- cyclomatic complexity (`C90`), at most 10 per function
 
-- Perform the [setup of python venv](#set-up-python-environment).
+Tests skip the docstring rules and a few rules that do not fit test code, such as `S101` for `assert`.
+See `[tool.ruff.lint.per-file-ignores]` in `pyproject.toml`.
 
-### Run Pylint
+### Run Ruff
 
-Run Pylint on all files that are currently tracked by Git in the project.
 ```shell
-pylint --ignore=tests $(git ls-files '*.py')
+make lint           # lint
+make format-check   # check the formatting
+make format         # reformat the files
 ```
 
-To run Pylint on a specific file, follow the pattern `pylint <path_to_file>/<name_of_file>.py`.
+Ruff can fix many lint findings by itself:
 
-Example:
 ```shell
-pylint ./version_tag_check/version_tag_check_action.py
-``` 
+uv run ruff check --fix .
+```
+
+To check a specific file, follow the pattern `uv run ruff check <path_to_file>/<name_of_file>.py`.
+
+When a finding is intentional, silence it on its line with `# noqa: <code>`, e.g. `# noqa: PLR0911`,
+and make the reason clear from the code or a comment.
 
 ### Expected Output
 
-This is an example of the expected console output after running the tool:
+This is an example of the expected console output after running the linter:
 ```console
-************* Module main
-main.py:30:0: C0116: Missing function or method docstring (missing-function-docstring)
-
-------------------------------------------------------------------
-Your code has been rated at 9.41/10 (previous run: 8.82/10, +0.59)
-```
-
----
-## Run Black Tool Locally
-
-This project uses the [Black](https://github.com/psf/black) tool for code formatting.
-Black aims for consistency, generality, readability and reducing git diffs.
-The coding style used can be viewed as a strict subset of PEP 8.
-
-The `pyproject.toml` file defines the Black configuration.
-In this project, we enforce a maximum line length of 120 characters.
-We also exclude the `tests/` directory from formatting.
-
-Follow these steps to format your code with Black locally:
-
-- Perform the [setup of python venv](#set-up-python-environment).
-
-### Run Black
-
-Run Black on all files that are currently tracked by Git in the project.
-```shell
-black --exclude tests $(git ls-files '*.py')
-```
-
-To run Black on a specific file, follow the pattern `black <path_to_file>/<name_of_file>.py`.
-
-Example:
-```shell
-black ./version_tag_check/version_tag_check_action.py
-``` 
-
-### Expected Output
-
-This is an example of the expected console output after running the tool:
-```console
-All done! ✨ 🍰 ✨
-1 file reformatted.
+All checks passed!
 ```
 
 ---
@@ -174,14 +160,14 @@ so every function, method, test, fixture and helper needs parameter types and a 
 
 Run my[py] on all files in the project.
 ```shell
-  mypy .
+make mypy
 ```
 
-To run my[py] check on a specific file, follow the pattern `mypy <path_to_file>/<name_of_file>.py --check-untyped-defs`.
+To run my[py] check on a specific file, follow the pattern `uv run mypy <path_to_file>/<name_of_file>.py`.
 
 Example:
 ```shell
-   mypy version_tag_check/version_tag_check_action.py
+uv run mypy version_tag_check/version_tag_check_action.py
 ``` 
 
 ### Expected Output
@@ -199,7 +185,7 @@ Unit tests are written using the Pytest framework and are located under `tests/u
 
 To run only unit tests (excluding integration tests), use the following command:
 ```shell
-pytest -v tests/unit/
+uv run pytest -v tests/unit/
 ```
 
 You can modify the directory to control the level of detail or granularity as per your needs.
@@ -220,13 +206,13 @@ Prerequisites:
 Run only integration tests:
 
 ```shell
-pytest -v -m integration tests/integration/
+make test-integration
 ```
 
 Run everything except integration tests:
 
 ```shell
-pytest -v -m "not integration" tests/
+uv run pytest -v -m "not integration" tests/
 ```
 
 ---
@@ -235,9 +221,11 @@ pytest -v -m "not integration" tests/
 This project uses the [pytest-cov](https://pypi.org/project/pytest-cov/) plugin to generate test coverage reports.
 The objective of the project is to achieve a minimum score of 80 %. We do exclude the `tests/` file from the coverage report.
 
-To generate the coverage report, run the following command:
+`make test-unit` runs the unit tests with coverage and fails when it drops under 80 %.
+
+To also generate an HTML report, run the following command:
 ```shell
-pytest --ignore=tests --cov=. tests/ --cov-fail-under=80 --cov-report=html
+uv run pytest --cov=. -m "not integration" tests/ --cov-fail-under=80 --cov-report=html
 ```
 
 See the coverage report on the path:
@@ -245,6 +233,40 @@ See the coverage report on the path:
 ```shell
 open htmlcov/index.html
 ```
+
+---
+## Audit Dependencies with uv
+
+`make audit` runs `uv audit`. It checks every package in `uv.lock`, runtime and dev dependencies alike,
+for known vulnerabilities in the [OSV](https://osv.dev/) database and fails when it finds one.
+`uv audit` is still a preview feature of uv, so the `Makefile` opts in with `--preview-features audit-command`.
+
+The usual fix is to update the affected package, see [Manage Dependencies](#manage-dependencies).
+When no fixed release exists yet, add `--ignore-until-fixed <ID>` to the `audit` target in the `Makefile`,
+with a comment that explains why the finding does not affect this project.
+
+---
+## Manage Dependencies
+
+- Runtime dependencies are listed in `[project] dependencies` in `pyproject.toml`.
+  The action installs only these for its users, so keep the list short.
+- Development tools are listed in the `dev` group under `[dependency-groups]`.
+- Both lists pin exact versions, and `uv.lock` pins the whole dependency tree with hashes.
+
+```shell
+uv add "<package>==<version>"         # add a runtime dependency
+uv add --dev "<package>==<version>"   # add a development tool
+uv lock                               # update uv.lock after editing pyproject.toml by hand
+```
+
+Commit `pyproject.toml` and `uv.lock` together. Dependabot (`.github/dependabot.yml`) proposes weekly updates for both.
+
+The uv version itself is pinned in two places, which must stay in sync:
+
+- `.github/workflows/test.yml` (`UV_VERSION`) for CI. Bump it together with `astral-sh/setup-uv`:
+  the pinned setup-uv verifies the uv download only against the checksums it ships with.
+- `uv-bootstrap.txt` for the action. `action.yml` installs this uv for its users with `pip --require-hashes`
+  into a temporary directory. The file header shows how to regenerate the hashes.
 
 ---
 ## Releasing

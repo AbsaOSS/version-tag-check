@@ -311,16 +311,16 @@ Create integration tests to verify end-to-end behavior of the action with qualif
 Ensure all new code meets project quality standards.
 
 **Requirements:**
-- Run Black formatter on all modified files
-- Run Pylint and maintain score ≥9.5
+- Format with Ruff
+- Fix every Ruff lint finding
 - Run mypy and fix any type errors
 - Add type hints to all new public functions and classes
 - Add docstrings to all new public functions and classes
 
 **Acceptance Criteria:**
-- Black formatting applied: `black $(git ls-files '*.py')`
-- Pylint score ≥9.5: `pylint --ignore=tests $(git ls-files '*.py')`
-- Mypy passes: `mypy .`
+- Ruff formatting applied: `make format`
+- Ruff lint passes: `make lint`
+- Mypy passes: `make mypy`
 - All public APIs have type hints
 - All public APIs have docstrings following project conventions
 - No new linting warnings introduced
@@ -534,7 +534,7 @@ The implementation is complete when:
 
 - ✅ All tasks in Phases 1-6 are completed
 - ✅ All tests pass with ≥80% code coverage
-- ✅ Code quality checks pass (Black, Pylint ≥9.5, mypy)
+- ✅ Code quality checks pass (`make check`)
 - ✅ Documentation is updated and accurate
 - ✅ Specification requirements are fully implemented
 - ✅ Action successfully validates tags with qualifiers
