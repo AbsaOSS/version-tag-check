@@ -161,3 +161,6 @@ cython_debug/
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 .idea/
 run_me_tag.sh
+
+# macOS Finder metadata
+.DS_Store
