@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-# Each job runs one Makefile target, so CI and `make check` run the same quality gates.
+# Each job runs one Makefile target, so CI and `make qa` run the same quality gates.
 
 name: Test
 on:
@@ -146,3 +146,17 @@ jobs:
 
       - name: Audit dependencies with uv
         run: make audit
+
+  # The one check the master ruleset requires: it always runs, passes over a skipped job and fails on a
+  # failed or cancelled one, so every pull request reports it.
+  qa-gate:
+    name: QA Gate
+    needs: [ lint, format-check, mypy-check, unit-test, integration-test, dependency-audit ]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any required job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "::error::a required job failed or was cancelled."
+          exit 1

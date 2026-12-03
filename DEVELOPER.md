@@ -36,7 +36,7 @@ Read before: [README](README.md) · Next: [Contributing](CONTRIBUTING.md)
 
 ## Gates
 
-`make check` runs every gate. Run it before opening a pull request; CI runs the same targets, one per job.
+`make qa` runs every gate. Run it before opening a pull request; CI runs the same targets, one per job.
 
 | Target | Runs | Gate |
 |---|---|---|
@@ -48,7 +48,7 @@ Read before: [README](README.md) · Next: [Contributing](CONTRIBUTING.md)
 | `make audit` | `uv audit` of `uv.lock` against the OSV database | no known vulnerability |
 
 - Every target passes `--locked`, so it fails when `uv.lock` does not match `pyproject.toml`.
-- `make help` lists every target; `make -k check` reports every failing gate in one run.
+- `make help` lists every target; `make -k qa` reports every failing gate in one run.
 - `uv audit` is a preview feature of uv; the `audit` target opts in with `--preview-features audit-command`.
   - No fixed release yet: add `--ignore-until-fixed <ID>` to the target, with a comment on why it does not apply.
 
@@ -87,14 +87,17 @@ provides: [Prerequisites](docs/action.md#prerequisites).
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `test.yml` | every pull request | one job per gate: `Ruff Lint`, `Ruff Format Check`, `Mypy Type Check`, `Unit Tests`, `Integration Tests`, `Dependency Audit` |
+| `test.yml` | every pull request | one job per gate: `Ruff Lint`, `Ruff Format Check`, `Mypy Type Check`, `Unit Tests`, `Integration Tests`, `Dependency Audit`; then `QA Gate` over them all |
 | `check-pr-requirements.yml` | every pull request but Dependabot's | `PR Requirements`: the rules of [CONTRIBUTING.md](CONTRIBUTING.md) |
 | `check_pr_release_notes.yml` | pull requests to `master` | `check-release-notes`: release notes present and no `TBD` placeholder |
 | `link-check.yml` | pushes to `master`, pull requests | lychee over the changed Markdown files: links and anchors |
 | `release_draft.yml` | manual, from `master` | the tag, the release notes and a draft release ([Release](#release)) |
 | `dependabot.yml` | Dependabot's pull requests | approval and auto-merge |
+| `aquasec-night-scan.yml` | nightly, manual | an Aqua security scan through the organization's reusable workflow and secrets |
 
-- The `master` ruleset requires the six `test.yml` jobs, `PR Requirements` and `check-release-notes`.
+- `QA Gate` needs every other `test.yml` job and fails when one fails or is cancelled; a skipped job passes.
+  - Why: it always reports, so the ruleset names one test check, and a new job joins it through `needs`.
+- The `master` ruleset requires `QA Gate`, `PR Requirements` and `check-release-notes`.
   - Dependabot's skip of `PR Requirements` reports success, so its pull requests still merge.
 - The `test.yml` jobs run on Python 3.13 (`PYTHON_VERSION`).
 - Every `uses:` is pinned to a full commit SHA, with the version in a trailing comment.
@@ -112,7 +115,7 @@ provides: [Prerequisites](docs/action.md#prerequisites).
 
 ## Release
 
-1. Merge every change of the release into `master` through a pull request, after ``make check``.
+1. Merge every change of the release into `master` through a pull request, after `make qa`.
 2. Actions → **Draft Release** → **Run workflow** on `master`, with `tag-name` `vX.Y.Z` and `from-tag-name` the
    previous tag → `.github/workflows/release_draft.yml`
    - From the CLI: `gh workflow run release_draft.yml --ref master -f tag-name=vX.Y.Z -f from-tag-name=vX.Y.W`.
@@ -192,7 +195,7 @@ section is their only copy; they follow the
 
 | Check | Where |
 |---|---|
-| Purpose, then Contents listing every other chapter; relative links and anchors resolve; `README.md` reaches every page; no page links a stub; `docs/action.md` and `README.md` list exactly the inputs and outputs of `action.yml` | `tests/docs/test_page_structure.py`, in ``make test-unit`` |
+| Purpose, then Contents listing every other chapter; relative links and anchors resolve; `README.md` reaches every page; no page links a stub; `docs/action.md` and `README.md` list exactly the inputs and outputs of `action.yml` | `tests/docs/test_page_structure.py`, in `make test-unit` |
 | external links and their anchors resolve | `.github/workflows/link-check.yml` |
 
 To add a page: put it under `docs/`, give it Purpose and Contents, and link it from `README.md` § Where next.

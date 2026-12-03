@@ -77,6 +77,21 @@ def test_validate_inputs_missing_variables(
     assert error_message in caplog.text
 
 
+@pytest.mark.parametrize("repository", ["repo-without-owner", "owner/repo/extra", "/repo", "owner/"])
+def test_validate_inputs_malformed_repository(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, repository: str
+) -> None:
+    _set_inputs(monkeypatch, "v1.0.0", "false")
+    monkeypatch.setenv("INPUT_GITHUB_REPOSITORY", repository)
+    caplog.set_level(logging.ERROR)
+
+    with pytest.raises(SystemExit) as e:
+        VersionTagCheckAction()
+
+    assert e.value.code == 1
+    assert "Failure: GITHUB_REPOSITORY is not in the correct format." in caplog.text
+
+
 # run
 
 

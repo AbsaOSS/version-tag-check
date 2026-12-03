@@ -109,5 +109,9 @@ class VersionTagCheckAction:
         if not self.github_repository:
             set_action_failed("Failure: GITHUB_REPOSITORY is not set correctly.")
 
+        owner, _, repo = self.github_repository.partition("/")
+        if not owner or not repo or "/" in repo:
+            set_action_failed("Failure: GITHUB_REPOSITORY is not in the correct format.")
+
         if len(self.version_tag_str) == 0:
             set_action_failed("Failure: VERSION_TAG is not set correctly.")

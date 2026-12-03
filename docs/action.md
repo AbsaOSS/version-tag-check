@@ -65,6 +65,7 @@ The action sets no output. A failed check fails the step, with the reason in the
 |---|---|
 | `Failure: GITHUB_TOKEN is not set correctly.` | the step's environment has no `GITHUB_TOKEN` |
 | `Failure: GITHUB_REPOSITORY is not set correctly.` | `github-repository` is empty |
+| `Failure: GITHUB_REPOSITORY is not in the correct format.` | `github-repository` is not `owner/repo` |
 | `Failure: VERSION_TAG is not set correctly.` | `version-tag` is empty |
 | `Invalid version tag '<tag>'. Expected vX.Y.Z, …` | the tag matches no supported format |
 | `Invalid qualifier '<qualifier>'. Allowed qualifiers are: …` | the qualifier is none of the allowed ones |

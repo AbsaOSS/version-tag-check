@@ -33,7 +33,7 @@ Testing
 
 Tooling
 - uv manages the environment and dependencies; the Makefile runs every quality gate, and CI runs the same targets
-- Run `make check` before handing over a change; it must pass, there is no score threshold
+- Run `make qa` before handing over a change; it must pass, there is no score threshold
 - Lint and format with Ruff using pyproject.toml, tests/ included; lint rules include security (S) and complexity (C90)
 - Fix Ruff findings rather than silencing them; when a `# noqa: <code>` is justified, keep it on the one line
 - Run mypy over the whole repository, tests/ included, and prefer fixing types instead of ignoring errors
@@ -80,7 +80,7 @@ Common commands
 - Create .venv and install deps from uv.lock:
   - make setup
 - Run every quality gate (as CI does):
-  - make check
+  - make qa
 - Single gates:
   - make lint
   - make format-check (make format to apply)

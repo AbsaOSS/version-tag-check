@@ -19,7 +19,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup lint format format-check mypy test-unit test-integration audit check
+.PHONY: help setup lint format format-check mypy test-unit test-integration audit qa
 
 help: ## List the available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -49,4 +49,4 @@ test-integration: ## Run integration tests that start main.py in a subprocess
 audit: ## Check runtime and dev dependencies for known vulnerabilities
 	uv audit --locked --preview-features audit-command
 
-check: lint format-check mypy test-unit test-integration audit ## Run every quality gate, as CI does
+qa: lint format-check mypy test-unit test-integration audit ## Run every quality gate, as CI does
