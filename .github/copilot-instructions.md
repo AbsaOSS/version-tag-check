@@ -32,13 +32,23 @@ Testing
 - Mock GitHubRepository and environment variables; do not call the real GitHub API in unit tests
 
 Tooling
-- Format with Black using pyproject.toml
-- Run Pylint on tracked Python files, excluding tests/, and aim for score 9.5 or higher
+- uv manages the environment and dependencies; the Makefile runs every quality gate, and CI runs the same targets
+- Run `make qa` before handing over a change; it must pass, there is no score threshold
+- Lint and format with Ruff using pyproject.toml, tests/ included; lint rules include security (S) and complexity (C90)
+- Fix Ruff findings rather than silencing them; when a `# noqa: <code>` is justified, keep it on the one line
 - Run mypy over the whole repository, tests/ included, and prefer fixing types instead of ignoring errors
 - Use pytest-cov and keep coverage at or above 80 percent
+- `uv audit` must pass for runtime and dev dependencies
+
+Dependencies
+- Runtime dependencies go in `[project] dependencies` in pyproject.toml; the action installs only these for its users
+- Development tools go in the `dev` group under `[dependency-groups]`
+- Pin exact versions, then run `uv lock` and commit pyproject.toml and uv.lock together
+- Do not add a requirements.txt; uv.lock is the single source of pinned versions
 
 Architecture notes
-- Action must work on a GitHub Actions runner with only requirements.txt dependencies
+- Action must work on a GitHub Actions runner with only the runtime dependencies from uv.lock
+- action.yml bootstraps uv from the hash-pinned uv-bootstrap.txt with pip; keep it free of third-party actions and PATH changes
 - Keep Version and NewVersionValidator free of I/O and environment access
 - Route new behaviour that affects action inputs or outputs through VersionTagCheckAction
 
@@ -67,18 +77,20 @@ Review rules
 - See `.github/copilot-review-rules.md` for default and double-check review expectations.
 
 Common commands
-- Create and activate venv, install deps:
-  - python3 -m venv .venv
-  -	source .venv/bin/activate
-  - pip install -r requirements.txt
-- Run tests:
-  - pytest tests/
-- Run coverage:
-  - pytest --ignore=tests/integration --cov=. tests/ --cov-fail-under=80 --cov-report=html
-- Format and lint:
-  - black
-  - pylint --ignore=tests $(git ls-files "*.py")
-  - mypy .
+- Create .venv and install deps from uv.lock:
+  - make setup
+- Run every quality gate (as CI does):
+  - make qa
+- Single gates:
+  - make lint
+  - make format-check (make format to apply)
+  - make mypy
+  - make test-unit (unit tests with coverage, 80 percent minimum)
+  - make test-integration
+  - make audit
+- Run a tool directly:
+  - uv run pytest tests/unit/test_version.py
+  - uv run ruff check --fix .
 
 Learned rules
 - Keep error messages stable; tests assert on exact strings

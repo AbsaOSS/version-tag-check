@@ -1,5 +1,24 @@
 # Version Qualifier Validation Specification
 
+## Purpose
+
+This page defines the version tags the action accepts: the format, the qualifiers, how tags are ordered, and what a
+valid next tag is. It is the only page that defines these rules.
+
+Read before: [Action reference](action.md) · Next: [Developer guide](../DEVELOPER.md)
+
+## Contents
+
+- [1. Objective](#1-objective)
+- [2. Supported Version Format](#2-supported-version-format)
+- [3. Allowed Qualifiers and Patterns](#3-allowed-qualifiers-and-patterns)
+- [4. Version Precedence Rules](#4-version-precedence-rules)
+- [5. Validation Rules](#5-validation-rules)
+- [6. Sequence Validation (Monotonicity)](#6-sequence-validation-monotonicity)
+- [7. Non-Goals / Exclusions](#7-non-goals--exclusions)
+- [8. Future Configuration Considerations](#8-future-configuration-considerations)
+- [9. Acceptance Criteria (Spec)](#9-acceptance-criteria-spec)
+
 ## 1. Objective
 
 This document defines how version tags with **qualifiers** are to be interpreted, validated, and compared by the `version-tag-check` GitHub Action.

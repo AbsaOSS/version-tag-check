@@ -19,15 +19,16 @@ This module contains the GitHubRepository class that is used to interact with th
 """
 
 import logging
-import requests
+from http import HTTPStatus
 
+import requests
 from requests import RequestException
+
 from version_tag_check.version import Version
 
 logger = logging.getLogger(__name__)
 
 
-# pylint: disable=too-few-public-methods
 class GitHubRepository:
     """
     A class that represents a GitHub repository and provides methods to interact
@@ -64,7 +65,7 @@ class GitHubRepository:
                 params={"per_page": per_page, "page": page},
                 timeout=5,
             )
-            if response.status_code != 200:
+            if response.status_code != HTTPStatus.OK:
                 raise RequestException(f"Failed to fetch tags: {response.status_code} {response.text}")
             page_tags = response.json()
             if not page_tags:

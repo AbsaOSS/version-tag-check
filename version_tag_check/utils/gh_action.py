@@ -21,12 +21,11 @@ This module provides utilities for GitHub Actions.
 import logging
 import os
 import sys
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
 
-def get_action_input(name: str, default: Optional[str] = None) -> str:
+def get_action_input(name: str, default: str | None = None) -> str:
     """
     Retrieve the value of a specified input parameter from environment variables.
 
@@ -35,7 +34,7 @@ def get_action_input(name: str, default: Optional[str] = None) -> str:
 
     @return: The value of the specified input parameter, or an empty string if the environment variable is not set.
     """
-    return os.getenv(f'INPUT_{name.replace("-", "_").upper()}', default)  # type: ignore[arg-type]
+    return os.getenv(f"INPUT_{name.replace('-', '_').upper()}", default)  # type: ignore[arg-type]
 
 
 def set_action_failed(message: str) -> None:
