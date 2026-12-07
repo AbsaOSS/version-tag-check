@@ -20,13 +20,11 @@ This module contains the main script for the Version Tag Check GH Action.
 
 import logging
 import re
-from functools import total_ordering
 from typing import Optional
 
 logger = logging.getLogger(__name__)
 
 
-@total_ordering
 class Version:  # pylint: disable=too-many-instance-attributes
     """
     Class to represent a version and compare it to other versions.
@@ -227,14 +225,14 @@ class Version:  # pylint: disable=too-many-instance-attributes
         # If numeric components are equal, compare qualifiers
         return self.get_qualifier_precedence() == other.get_qualifier_precedence()
 
-    def __lt__(self, other: Optional["Version"]) -> bool:
+    def __lt__(self, other: object) -> bool:
         """
         Compare the Version to another Version.
 
         @param other: The other Version to compare to
         @return: True if the Version is less than the other Version, False otherwise
         """
-        if other is None:
+        if not isinstance(other, Version):
             return False
 
         if not self.is_valid_format() or not other.is_valid_format():
@@ -247,14 +245,14 @@ class Version:  # pylint: disable=too-many-instance-attributes
         # If numeric components are equal, compare qualifiers
         return self.get_qualifier_precedence() < other.get_qualifier_precedence()
 
-    def __gt__(self, other: Optional["Version"]) -> bool:
+    def __gt__(self, other: object) -> bool:
         """
         Compare the Version to another Version.
 
         @param other: The other Version to compare to
         @return: True if the Version is greater than the other Version, False otherwise
         """
-        if other is None:
+        if not isinstance(other, Version):
             return False
 
         if not self.is_valid_format() or not other.is_valid_format():
@@ -286,3 +284,21 @@ class Version:  # pylint: disable=too-many-instance-attributes
                 return f"{base}{self.qualifier.lower()}"
             return f"{base}-{self.qualifier}"
         return base
+
+    def __le__(self, other: object) -> bool:
+        """
+        Compare the Version to another Version.
+
+        @param other: The other Version to compare to
+        @return: True if the Version is less than or equal to the other Version, False otherwise
+        """
+        return self < other or self == other
+
+    def __ge__(self, other: object) -> bool:
+        """
+        Compare the Version to another Version.
+
+        @param other: The other Version to compare to
+        @return: True if the Version is greater than or equal to the other Version, False otherwise
+        """
+        return self > other or self == other
