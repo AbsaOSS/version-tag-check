@@ -111,6 +111,10 @@ class Version:  # pylint: disable=too-many-instance-attributes
             self.__major, self.__minor, self.__patch = map(int, groups[:3])
             # groups[3] is the optional qualifier group; it's None if not matched
             self.__qualifier = groups[3]
+            if self.__qualifier is not None:
+                rc_alias = re.match(r"^RC0*([1-9][0-9]*)$", self.__qualifier)
+                if rc_alias:
+                    self.__qualifier = f"RC{rc_alias.group(1)}"
             # the named group is the number of a PEP 440 release candidate "rcN"; it normalises to the RC qualifier
             pep440_rc_number = match.groupdict().get("pep440_rc")
             if pep440_rc_number is not None:
@@ -159,6 +163,10 @@ class Version:  # pylint: disable=too-many-instance-attributes
         error_msg += "Allowed qualifiers are: SNAPSHOT, ALPHA, BETA, RC1-RC99, RELEASE, HF1-HF99"
         return False, error_msg
 
+    def _is_comparable(self) -> bool:
+        valid_qualifier, _ = self.is_valid_qualifier()
+        return self.is_valid_format() and valid_qualifier
+
     def get_qualifier_precedence(self) -> tuple[int, int]:  # pylint: disable=too-many-return-statements
         """
         Get the precedence value for the qualifier.
@@ -191,12 +199,12 @@ class Version:  # pylint: disable=too-many-instance-attributes
             return (4, 0)
 
         # Handle RC with numeric suffix
-        rc_match = re.match(r"^RC(\d+)$", self.__qualifier)
+        rc_match = re.match(r"^RC([1-9][0-9]?)$", self.__qualifier)
         if rc_match:
             return (3, int(rc_match.group(1)))
 
         # Handle HF with numeric suffix
-        hf_match = re.match(r"^HF(\d+)$", self.__qualifier)
+        hf_match = re.match(r"^HF([1-9][0-9]?)$", self.__qualifier)
         if hf_match:
             return (6, int(hf_match.group(1)))
 
@@ -215,7 +223,7 @@ class Version:  # pylint: disable=too-many-instance-attributes
         if not isinstance(other, Version):
             return False
 
-        if not self.is_valid_format() or not other.is_valid_format():
+        if not self._is_comparable() or not other._is_comparable():
             return False
 
         # Compare numeric components first
@@ -235,7 +243,7 @@ class Version:  # pylint: disable=too-many-instance-attributes
         if not isinstance(other, Version):
             return False
 
-        if not self.is_valid_format() or not other.is_valid_format():
+        if not self._is_comparable() or not other._is_comparable():
             return False
 
         # Compare numeric components first
@@ -255,7 +263,7 @@ class Version:  # pylint: disable=too-many-instance-attributes
         if not isinstance(other, Version):
             return False
 
-        if not self.is_valid_format() or not other.is_valid_format():
+        if not self._is_comparable() or not other._is_comparable():
             return False
 
         # Compare numeric components first
