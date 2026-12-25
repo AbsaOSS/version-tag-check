@@ -112,7 +112,7 @@ class Version:  # pylint: disable=too-many-instance-attributes
             # groups[3] is the optional qualifier group; it's None if not matched
             self.__qualifier = groups[3]
             if self.__qualifier is not None:
-                rc_alias = re.match(r"^RC0*([1-9][0-9]*)$", self.__qualifier)
+                rc_alias = re.match(r"^RC0([1-9])$", self.__qualifier)
                 if rc_alias:
                     self.__qualifier = f"RC{rc_alias.group(1)}"
             # the named group is the number of a PEP 440 release candidate "rcN"; it normalises to the RC qualifier
