@@ -46,6 +46,7 @@ def test_is_valid_format_false() -> None:
         ("v1.2.3", "v1.2.4", False),
         ("x1.2.3", "v1.2.4", False),  # left not valid
         ("v1.2.3", "x1.2.4", False),  # right not valid
+        ("x1.2.3", "x1.2.3", False),  # both not valid
     ],
 )
 def test_equality(left: str, right: str, expected: bool) -> None:
@@ -82,7 +83,7 @@ def test_greater_than(left: str, right: str, expected: bool) -> None:
     assert (Version(left) > Version(right)) is expected
 
 
-# __eq__, __lt__, __gt__ with a value that is not a Version
+# __eq__, __lt__, __gt__, __le__, __ge__ with a value that is not a Version
 
 @pytest.mark.parametrize(
     "compare, other",
@@ -91,10 +92,50 @@ def test_greater_than(left: str, right: str, expected: bool) -> None:
         (operator.eq, "v1.2.3"),  # the same tag as a string is still not a Version
         (operator.lt, None),
         (operator.gt, None),
+        (operator.lt, "v1.2.3"),  # the same tag as a string is still not a Version
+        (operator.gt, "v1.2.3"),
+        (operator.le, None),
+        (operator.ge, None),
+        (operator.le, "v1.2.3"),
+        (operator.ge, "v1.2.3"),
     ],
 )
 def test_compare_with_non_version(compare: Callable[[Version, object], bool], other: object) -> None:
     assert compare(Version("v1.2.3"), other) is False
+
+
+# __le__
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        ("v1.2.3", "v1.2.4", True),
+        ("v1.2.3", "v1.2.3", True),
+        ("v2.0.0", "v1.9.9", False),
+        ("x1.9.9", "v2.0.0", False),  # left not valid
+        ("v1.9.9", "x2.0.0", False),  # right not valid
+        ("x1.9.9", "x2.0.0", False),  # both not valid
+    ],
+)
+def test_less_than_or_equal(left: str, right: str, expected: bool) -> None:
+    assert (Version(left) <= Version(right)) is expected
+
+
+# __ge__
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        ("v1.2.4", "v1.2.3", True),
+        ("v1.2.3", "v1.2.3", True),
+        ("v1.9.9", "v2.0.0", False),
+        ("x2.0.0", "v1.9.9", False),  # left not valid
+        ("v2.0.0", "x1.9.9", False),  # right not valid
+        ("x2.0.0", "x1.9.9", False),  # both not valid
+    ],
+)
+def test_greater_than_or_equal(left: str, right: str, expected: bool) -> None:
+    assert (Version(left) >= Version(right)) is expected
 
 
 # __str__
@@ -463,3 +504,32 @@ def test_custom_regex_without_pep440_group_keeps_its_qualifier() -> None:
     assert version.is_valid_format() is True
     assert version.qualifier == "X"
     assert str(version) == "v1.0.0-X"
+
+
+def test_invalid_qualifier_is_not_ordered() -> None:
+    foo = Version("v0.9.0-FOO")
+    assert foo.is_valid_format() is True
+    assert foo.is_valid_qualifier()[0] is False
+    assert not foo == Version("v0.9.0")
+    assert not foo < Version("v0.9.0")
+    assert not foo > Version("v0.9.0")
+    assert not Version("v0.9.0") < foo
+    assert not Version("v0.9.0") > foo
+
+
+def test_out_of_range_rc_is_not_ordered() -> None:
+    rc100 = Version("v0.9.0-RC100")
+    assert rc100.is_valid_format() is True
+    assert rc100.is_valid_qualifier()[0] is False
+    assert not rc100 == Version("v0.9.0-RC1")
+    assert not rc100 > Version("v0.9.0-RC1")
+    assert not rc100 < Version("v0.9.0-RC1")
+
+
+def test_hyphenated_rc01_aliases_rc1() -> None:
+    assert Version("v0.9.0-RC01") == Version("v0.9.0-RC1")
+    assert Version("v0.9.0-RC01").qualifier == "RC1"
+
+
+def test_pep440_rc01_is_invalid() -> None:
+    assert Version("v0.9.0rc01").is_valid_format() is False
