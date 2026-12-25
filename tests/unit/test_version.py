@@ -504,3 +504,32 @@ def test_custom_regex_without_pep440_group_keeps_its_qualifier() -> None:
     assert version.is_valid_format() is True
     assert version.qualifier == "X"
     assert str(version) == "v1.0.0-X"
+
+
+def test_invalid_qualifier_is_not_ordered() -> None:
+    foo = Version("v0.9.0-FOO")
+    assert foo.is_valid_format() is True
+    assert foo.is_valid_qualifier()[0] is False
+    assert not foo == Version("v0.9.0")
+    assert not foo < Version("v0.9.0")
+    assert not foo > Version("v0.9.0")
+    assert not Version("v0.9.0") < foo
+    assert not Version("v0.9.0") > foo
+
+
+def test_out_of_range_rc_is_not_ordered() -> None:
+    rc100 = Version("v0.9.0-RC100")
+    assert rc100.is_valid_format() is True
+    assert rc100.is_valid_qualifier()[0] is False
+    assert not rc100 == Version("v0.9.0-RC1")
+    assert not rc100 > Version("v0.9.0-RC1")
+    assert not rc100 < Version("v0.9.0-RC1")
+
+
+def test_hyphenated_rc01_aliases_rc1() -> None:
+    assert Version("v0.9.0-RC01") == Version("v0.9.0-RC1")
+    assert Version("v0.9.0-RC01").qualifier == "RC1"
+
+
+def test_pep440_rc01_is_invalid() -> None:
+    assert Version("v0.9.0rc01").is_valid_format() is False
