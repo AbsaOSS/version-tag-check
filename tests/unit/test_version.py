@@ -463,3 +463,9 @@ def test_custom_regex_without_pep440_group_keeps_its_qualifier() -> None:
     assert version.is_valid_format() is True
     assert version.qualifier == "X"
     assert str(version) == "v1.0.0-X"
+
+
+def test_version_without_qualifier_group() -> None:
+    version = Version("v1.0.0", version_regex=r"^v(\d+)\.(\d+)\.(\d+)$")
+    assert version.is_valid_format() is True
+    assert version.qualifier is None
