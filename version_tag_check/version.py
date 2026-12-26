@@ -112,7 +112,7 @@ class Version:  # pylint: disable=too-many-instance-attributes
             groups = match.groups()
             self.__major, self.__minor, self.__patch = map(int, groups[:3])
             # groups[3] is the optional qualifier group; it's None if not matched
-            self.__qualifier = groups[3]
+            self.__qualifier = groups[3] if len(groups) > 3 else None
             # the named group is the number of a PEP 440 release candidate "rcN"; it normalises to the RC qualifier
             pep440_rc_number = match.groupdict().get("pep440_rc")
             if pep440_rc_number is not None:
