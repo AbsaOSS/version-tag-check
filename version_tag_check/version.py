@@ -42,6 +42,9 @@ class Version:  # pylint: disable=too-many-instance-attributes
         Initialize the Version with the version string.
 
         @param version_str: The version string in the format "vX.Y.Z", "vX.Y.Z-QUALIFIER" or "vX.Y.ZrcN"
+        @param version_regex: The regex to parse the version string with. Groups 1-3 are required and hold major,
+            minor and patch, group 4 is the optional qualifier, and the optional named group "pep440_rc" is
+            the number of a PEP 440 release candidate
         @return: None
         """
         self.__version_regex = version_regex

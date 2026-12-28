@@ -469,3 +469,70 @@ def test_version_without_qualifier_group() -> None:
     version = Version("v1.0.0", version_regex=r"^v(\d+)\.(\d+)\.(\d+)$")
     assert version.is_valid_format() is True
     assert version.qualifier is None
+
+
+THREE_GROUP_REGEX = r"^v(\d+)\.(\d+)\.(\d+)$"
+
+
+def test_three_group_regex_parses_numbers_and_renders_without_qualifier() -> None:
+    """
+    Without a qualifier group the numbers are still parsed, and str() adds no qualifier.
+    """
+    version = Version("v1.2.3", version_regex=THREE_GROUP_REGEX)
+
+    assert (version.major, version.minor, version.patch) == (1, 2, 3)
+    assert str(version) == "v1.2.3"
+    assert version.is_valid_qualifier() == (True, None)
+
+
+@pytest.mark.parametrize("version_str", ["v1.0.0-RC1", "v1.0.0rc1", "v1.0", "1.0.0", ""])
+def test_three_group_regex_reports_mismatch_as_invalid_format(version_str: str) -> None:
+    """
+    A tag the custom regex does not match is reported by is_valid_format(), not by an exception.
+    """
+    version = Version(version_str, version_regex=THREE_GROUP_REGEX)
+
+    assert version.is_valid_format() is False
+    assert version.qualifier is None
+
+
+def test_three_group_regex_does_not_change_comparison() -> None:
+    """
+    The custom regex changes only the parsing: the version compares the same as "v1.0.0" parsed by the default
+    regex.
+    """
+    version = Version("v1.0.0", version_regex=THREE_GROUP_REGEX)
+
+    assert version == Version("v1.0.0")
+    # a version without a qualifier is newer than its RELEASE and older than its first hotfix
+    assert version > Version("v1.0.0-RELEASE")
+    assert version < Version("v1.0.0-HF1")
+
+
+@pytest.mark.parametrize(
+    "version_str, expected_qualifier",
+    [("v1.0.0", None), ("v1.0.0-RC1", "RC1")],
+)
+def test_custom_regex_with_optional_qualifier_group(version_str: str, expected_qualifier: str | None) -> None:
+    """
+    The fourth group is still read as the qualifier; it is None when the group exists but matches nothing.
+    """
+    version = Version(version_str, version_regex=r"^v(\d+)\.(\d+)\.(\d+)(?:-([A-Z0-9]+))?$")
+
+    assert version.is_valid_format() is True
+    assert version.qualifier == expected_qualifier
+
+
+@pytest.mark.parametrize(
+    "version_str, expected_qualifier",
+    [("v1.0.0", None), ("v1.0.0rc2", "RC2")],
+)
+def test_custom_regex_with_only_pep440_group(version_str: str, expected_qualifier: str | None) -> None:
+    """
+    The pep440_rc group is the fourth one here, so its bare number must end up as "RC2", not as the qualifier "2".
+    """
+    version = Version(version_str, version_regex=r"^v(\d+)\.(\d+)\.(\d+)(?:rc(?P<pep440_rc>\d+))?$")
+
+    assert version.is_valid_format() is True
+    assert version.qualifier == expected_qualifier
+    assert str(version) == version_str
