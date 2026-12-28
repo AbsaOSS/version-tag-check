@@ -72,9 +72,6 @@ Create a `run_local.sh` file and place it in the project root.
 ```bash
 #!/bin/bash
 
-# Create .venv and install the dependencies from uv.lock
-uv sync --locked
-
 # Check if GITHUB_TOKEN is set
 if [ -z "$GITHUB_TOKEN" ]; then
   echo "Error: GITHUB_TOKEN environment variable is not set."
@@ -86,8 +83,8 @@ export INPUT_GITHUB_TOKEN="$GITHUB_TOKEN"
 export INPUT_VERSION_TAG="v1.2.3"
 export INPUT_GITHUB_REPOSITORY="AbsaOSS/version-tag-check"
 
-# Run the main script
-uv run python main.py
+# Run the main script; uv creates .venv from uv.lock first and fails when the lock is out of date
+uv run --locked python main.py
 ```
 
 ### Make the script executable
@@ -114,7 +111,7 @@ Ruff checks the whole repository, the `tests/` directory included.
 The lint rules cover:
 
 - style, unused code, import order, naming and missing docstrings (`E`, `W`, `F`, `I`, `N`, `D1`)
-- likely bugs and outdated syntax (`B`, `UP`)
+- likely bugs, too broad `except` clauses and outdated syntax (`B`, `BLE`, `UP`)
 - Pylint rules (`PL`), keeping the argument, branch, return and statement limits of the former `.pylintrc`
 - security issues (`S`, the flake8-bandit rules)
 - cyclomatic complexity (`C90`), at most 10 per function
@@ -225,7 +222,8 @@ make test
 This project uses the [pytest-cov](https://pypi.org/project/pytest-cov/) plugin to generate test coverage reports.
 The objective of the project is to achieve a minimum score of 80 %. We do exclude the `tests/` file from the coverage report.
 
-`make coverage` runs the unit tests with coverage and fails when it drops under 80 %.
+`make coverage` runs the unit tests with coverage, lists the uncovered lines and fails when it drops under 80 %.
+The minimum is set by `fail_under` in `pyproject.toml`.
 
 To also generate an HTML report, run the following command:
 ```shell
