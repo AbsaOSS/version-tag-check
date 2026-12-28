@@ -20,10 +20,7 @@
 .DEFAULT_GOAL := help
 
 .PHONY: help all install lint format format-check security complexity types test test-integration coverage \
-	coverage-html audit requirements requirements-check qa
-
-# Prints the runtime dependencies from uv.lock with hashes, in the format of requirements-action.txt.
-EXPORT_REQUIREMENTS = uv export --quiet --locked --no-dev --no-emit-project --no-annotate
+	coverage-html audit qa
 
 help: ## List the available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -69,11 +66,4 @@ coverage-html: ## Same as coverage, plus an HTML report in htmlcov
 audit: ## Check runtime and dev dependencies for known vulnerabilities
 	uv audit --locked --preview-features audit-command
 
-requirements: ## Regenerate requirements-action.txt from uv.lock
-	$(EXPORT_REQUIREMENTS) > requirements-action.txt
-
-requirements-check: ## Fail when requirements-action.txt does not match uv.lock
-	@$(EXPORT_REQUIREMENTS) | diff --strip-trailing-cr requirements-action.txt - \
-		|| { echo "requirements-action.txt does not match uv.lock, run: make requirements"; exit 1; }
-
-qa: lint format-check types coverage test-integration audit requirements-check ## Run every quality gate, as CI does
+qa: lint format-check types coverage test-integration audit ## Run every quality gate, as CI does

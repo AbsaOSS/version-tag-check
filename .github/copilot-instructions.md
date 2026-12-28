@@ -43,12 +43,12 @@ Tooling
 Dependencies
 - Runtime dependencies go in `[project] dependencies` in pyproject.toml; the action installs only these for its users
 - Development tools go in the `dev` group under `[dependency-groups]`
-- Pin exact versions, then run `uv lock` and `make requirements`; commit pyproject.toml, uv.lock and requirements-action.txt together
-- uv.lock is the single source of pinned versions; requirements-action.txt is generated from it, never edit it by hand
+- Pin exact versions, then run `uv lock` and commit pyproject.toml and uv.lock together
+- Do not add a requirements.txt; uv.lock is the single source of pinned versions
 
 Architecture notes
 - Action must work on a GitHub Actions runner with only the runtime dependencies from uv.lock
-- action.yml installs requirements-action.txt with pip into a venv in the action directory; keep it free of third-party actions and PATH changes
+- action.yml creates a venv in the action directory, installs a pinned uv into it with pip and runs `uv sync`; keep it free of third-party actions and PATH changes
 - Keep Version and NewVersionValidator free of I/O and environment access
 - Route new behaviour that affects action inputs or outputs through VersionTagCheckAction
 
@@ -88,7 +88,6 @@ Common commands
   - make coverage (unit tests with coverage, 80 percent minimum; make test runs them without coverage)
   - make test-integration
   - make audit
-  - make requirements-check (make requirements to regenerate)
 - Run a tool directly:
   - uv run pytest tests/unit/test_version.py
   - uv run ruff check --fix .

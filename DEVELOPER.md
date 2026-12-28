@@ -54,8 +54,6 @@ so a passing `make qa` means the quality gates pass there too.
 | `make coverage-html`      | Same as `make coverage`, plus an HTML report                               | -                         |
 | `make test-integration`   | Integration tests                                                          | Integration Tests         |
 | `make audit`              | `uv audit` of the runtime and dev dependencies                             | Dependency Audit          |
-| `make requirements`       | Regenerates `requirements-action.txt` from `uv.lock`                       | -                         |
-| `make requirements-check` | Compares `requirements-action.txt` with `uv.lock`                          | Action Requirements Check |
 | `make qa`                 | Every quality gate, as CI does                                             | -                         |
 
 CI runs the unit and integration tests on Python 3.11, the lowest supported version, and on 3.13.
@@ -267,12 +265,12 @@ uv lock                               # update uv.lock after editing pyproject.t
 
 Commit `pyproject.toml` and `uv.lock` together. Dependabot (`.github/dependabot.yml`) proposes weekly updates for both.
 
-The action installs its runtime dependencies with pip from `requirements-action.txt`, which is generated from `uv.lock`.
-Run `make requirements` after every change of the runtime dependencies and commit the file too.
-A Dependabot pull request that changes them fails `Action Requirements Check` until you do so on its branch.
+The uv version is pinned in two places. Bump them together:
 
-The uv version for CI is pinned in `.github/actions/setup-dev-python-env/action.yml`. Bump it together with
-`astral-sh/setup-uv` there: the pinned setup-uv verifies the uv download only against the checksums it ships with.
+- `.github/actions/setup-dev-python-env/action.yml` for CI, along with `astral-sh/setup-uv` there:
+  the pinned setup-uv verifies the uv download only against the checksums it ships with.
+- `action.yml` for the users of the action. It installs this uv with pip into its own venv, and uv then installs
+  the runtime dependencies from `uv.lock`.
 
 ---
 ## Releasing

@@ -35,7 +35,7 @@ runs:
     - name: Set up uv
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
-        # Pinned: `uv audit` is still a preview feature.
+        # Pinned: `uv audit` is still a preview feature. Bump it together with the uv version in /action.yml.
         version: '0.13.10'
 
     - name: Use the set up Python in uv

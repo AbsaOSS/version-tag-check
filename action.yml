@@ -54,15 +54,16 @@ runs:
         fi
       shell: bash
 
-    # Only the runtime dependencies are installed, pinned with hashes in requirements-action.txt (exported from
-    # uv.lock). The venv brings its own pip, and pip honors the package index configured by the caller. The venv is
-    # in the action directory, so the caller's workspace and PATH stay untouched.
+    # The venv is in the action directory, so the caller's workspace and PATH stay untouched. pip only installs the
+    # pinned uv into it; uv then installs the runtime dependencies from uv.lock. `--inexact` keeps uv and pip in the
+    # venv. Bump the uv version together with .github/actions/setup-dev-python-env/action.yml.
     - name: Install Python dependencies
       run: |
         python -m venv "$GITHUB_ACTION_PATH/.venv"
         source "$GITHUB_ACTION_PATH/.venv/bin/activate"
-        python -m pip install --disable-pip-version-check --require-hashes \
-          -r "$GITHUB_ACTION_PATH/requirements-action.txt"
+        python -m pip install --disable-pip-version-check uv==0.13.10
+        UV_PROJECT_ENVIRONMENT="$GITHUB_ACTION_PATH/.venv" python -m uv sync --frozen --no-dev --inexact \
+          --project "$GITHUB_ACTION_PATH" --python "$(python -c 'import sys; print(sys.executable)')"
       shell: bash
 
     - name: Call version tag check logic

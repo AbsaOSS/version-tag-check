@@ -140,21 +140,6 @@ jobs:
       - name: Audit dependencies with uv
         run: make audit
 
-  action-requirements:
-    name: Action Requirements Check
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Python and uv
-        uses: ./.github/actions/setup-dev-python-env
-
-      - name: Compare requirements-action.txt with uv.lock
-        run: make requirements-check
-
   action-test:
     name: Action Test (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
