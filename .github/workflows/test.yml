@@ -14,6 +14,9 @@
 # limitations under the License.
 #
 
+# Each quality gate job runs one Makefile target, so CI and `make qa` run the same gates.
+# The action-test job runs the action itself, the way its users do.
+
 name: Test
 on:
   pull_request:
@@ -25,136 +28,158 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
+env:
+  # Use only the interpreter provided by actions/setup-python.
+  UV_PYTHON_DOWNLOADS: 'never'
+
 jobs:
-  static-code-analysis:
+  lint:
+    name: Ruff Lint
     runs-on: ubuntu-latest
-    name: Pylint Static Code Analysis
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: '3.13'
-          cache: 'pip'
+      - name: Set up Python and uv
+        uses: ./.github/actions/setup-dev-python-env
 
-      - name: Install dependencies
-        run: |
-          pip install -r requirements.txt
+      - name: Lint with Ruff, security and complexity rules included
+        run: make lint
 
-      - name: Analyze code with Pylint
-        id: analyze-code
-        run: |
-          pylint_score=$(pylint $(git ls-files '*.py')| grep 'rated at' | awk '{print $7}' | cut -d'/' -f1)
-          echo "PYLINT_SCORE=$pylint_score" >> $GITHUB_ENV
-
-      - name: Check Pylint score
-        run: |
-          if (( $(echo "$PYLINT_SCORE < 9.5" | bc -l) )); then
-            echo "Failure: Pylint score is below 9.5 (project score: $PYLINT_SCORE)."
-            exit 1
-          else
-            echo "Success: Pylint score is above 9.5 (project score: $PYLINT_SCORE)."
-          fi
-
-  code-format-check:
+  format-check:
+    name: Ruff Format Check
     runs-on: ubuntu-latest
-    name: Black Format Check
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: '3.13'
-          cache: 'pip'
+      - name: Set up Python and uv
+        uses: ./.github/actions/setup-dev-python-env
 
-      - name: Install dependencies
-        run: |
-          pip install -r requirements.txt
-
-      - name: Check code format with Black
-        id: check-format
-        run: |
-          black --check $(git ls-files '*.py')
-
-  unit-test:
-    name: Unit Tests
-    runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        shell: bash
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: '3.13'
-          cache: 'pip'
-
-      - name: Install Python dependencies
-        run: |
-          pip install -r requirements.txt
-
-      - name: Check code coverage with Pytest
-        run: pytest --cov=. -v -m "not integration" tests/ --cov-fail-under=80
-
-  integration-test:
-    name: Integration Tests
-    runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        shell: bash
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: '3.13'
-          cache: 'pip'
-
-      - name: Install Python dependencies
-        run: |
-          pip install -r requirements.txt
-
-      - name: Run integration tests
-        run: pytest -v -m integration tests/integration/
+      - name: Check code format with Ruff
+        run: make format-check
 
   mypy-check:
-    runs-on: ubuntu-latest
     name: Mypy Type Check
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python and uv
+        uses: ./.github/actions/setup-dev-python-env
+
+      - name: Check types with Mypy
+        run: make types
+
+  unit-test:
+    name: Unit Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Lowest supported version and the version the other jobs use
+        python-version: [ '3.11', '3.14' ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python and uv
+        uses: ./.github/actions/setup-dev-python-env
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run unit tests with coverage (minimum 80 %)
+        run: make coverage
+
+  integration-test:
+    name: Integration Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Lowest supported version and the version the other jobs use
+        python-version: [ '3.11', '3.14' ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python and uv
+        uses: ./.github/actions/setup-dev-python-env
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run integration tests
+        run: make test-integration
+
+  dependency-audit:
+    name: Dependency Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python and uv
+        uses: ./.github/actions/setup-dev-python-env
+
+      - name: Audit dependencies with uv
+        run: make audit
+
+  action-test:
+    name: Action Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Lowest supported version and the version the other jobs use
+        python-version: [ '3.11', '3.14' ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.13'
-          cache: 'pip'
+          python-version: ${{ matrix.python-version }}
 
-      - name: Install dependencies
-        run: |
-          pip install -r requirements.txt
-      - name: Check types with Mypy
-        id: check-types
-        run: |
-          mypy .
+      - name: Accept an existing tag that should exist
+        uses: ./
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          github-repository: AbsaOSS/version-tag-check
+          version-tag: v1.0.0
+          should-exist: 'true'
+
+      - name: Reject an existing tag that should be new
+        id: existing-tag
+        continue-on-error: true
+        uses: ./
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          github-repository: AbsaOSS/version-tag-check
+          version-tag: v1.0.0
+          should-exist: 'false'
+
+      - name: Check that the existing tag was rejected
+        env:
+          OUTCOME: ${{ steps.existing-tag.outcome }}
+        run: test "$OUTCOME" = "failure"

@@ -19,14 +19,12 @@ This module contains the main script for the Version Tag Check GH Action.
 """
 
 import logging
-from typing import Optional
 
 from version_tag_check.version import Version
 
 logger = logging.getLogger(__name__)
 
 
-# pylint: disable=too-few-public-methods
 class NewVersionValidator:
     """
     Class to validate the new version against the existing versions.
@@ -43,7 +41,7 @@ class NewVersionValidator:
         self.__new_version: Version = new_version
         self.__existing_versions: list[Version] = existing_versions
 
-    def __get_latest_version(self) -> Optional[Version]:
+    def __get_latest_version(self) -> Version | None:
         """
         Get the latest version from the existing versions.
 
@@ -53,7 +51,7 @@ class NewVersionValidator:
             return None
         return max(self.__existing_versions)
 
-    def __get_filtered_versions(self, major: Optional[int], minor: Optional[int] = None) -> list[Version]:
+    def __get_filtered_versions(self, major: int | None, minor: int | None = None) -> list[Version]:
         """
         Filter the existing versions based on major and optionally minor versions.
 
@@ -67,7 +65,7 @@ class NewVersionValidator:
             if (major is None or version.major == major) and (minor is None or version.minor == minor)
         ]
 
-    def is_valid_increment(self) -> bool:  # pylint: disable=too-many-return-statements
+    def is_valid_increment(self) -> bool:  # noqa: C901, PLR0911
         """
         Check if the new version is a valid increment from the latest version.
 
@@ -80,7 +78,7 @@ class NewVersionValidator:
         @return: True if the new version is a valid increment, False otherwise
         """
         # check if the new version is the first version
-        latest_version: Optional[Version] = self.__get_latest_version()
+        latest_version: Version | None = self.__get_latest_version()
         logger.debug("Validator: Latest version: %s", latest_version)
         if not latest_version:
             # Any version is valid if no previous versions exist

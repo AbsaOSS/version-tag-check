@@ -34,7 +34,6 @@ from version_tag_check.version_validator import NewVersionValidator
 logger = logging.getLogger(__name__)
 
 
-# pylint: disable=too-few-public-methods
 class VersionTagCheckAction:
     """
     Class to handle the Version Tag Check GitHub Action
@@ -83,10 +82,9 @@ class VersionTagCheckAction:
             # it exists, check if not expected
             if not self.should_exist:
                 set_action_failed(ERROR_TAG_ALREADY_EXISTS)
-        else:
-            # it does not exist, check if expected
-            if self.should_exist:
-                set_action_failed(ERROR_TAG_DOES_NOT_EXIST)
+        elif self.should_exist:
+            # it does not exist, but it is expected
+            set_action_failed(ERROR_TAG_DOES_NOT_EXIST)
 
         # if expected to exist, exit here, no more checks expected to be done
         if self.should_exist:

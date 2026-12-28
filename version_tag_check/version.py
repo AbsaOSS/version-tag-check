@@ -27,13 +27,16 @@ logger = logging.getLogger(__name__)
 
 
 @total_ordering
-class Version:  # pylint: disable=too-many-instance-attributes
+class Version:
     """
     Class to represent a version and compare it to other versions.
 
     Besides "vX.Y.Z" and "vX.Y.Z-QUALIFIER", a release candidate may be spelled "vX.Y.ZrcN", the form PEP 440
     normalises "-RCn" to. It is parsed as the RC qualifier, so both spellings are one release.
     """
+
+    # Defining __eq__ already makes the class unhashable; this states it explicitly.
+    __hash__ = None  # type: ignore[assignment]
 
     VERSION_REGEX = r"^v(\d+)\.(\d+)\.(\d+)(?:-([A-Z0-9]+)|rc(?P<pep440_rc>[1-9][0-9]?))?$"
 
@@ -47,17 +50,17 @@ class Version:  # pylint: disable=too-many-instance-attributes
         self.__version_regex = version_regex
 
         self.__tag_name: str = version_str
-        self.__major: Optional[int] = None
-        self.__minor: Optional[int] = None
-        self.__patch: Optional[int] = None
-        self.__qualifier: Optional[str] = None
+        self.__major: int | None = None
+        self.__minor: int | None = None
+        self.__patch: int | None = None
+        self.__qualifier: str | None = None
         self.__pep440_rc: bool = False
-        self.__valid: Optional[bool] = None
+        self.__valid: bool | None = None
 
         self.__parse(version_str)
 
     @property
-    def major(self) -> Optional[int]:
+    def major(self) -> int | None:
         """
         Get the major version.
 
@@ -66,7 +69,7 @@ class Version:  # pylint: disable=too-many-instance-attributes
         return self.__major
 
     @property
-    def minor(self) -> Optional[int]:
+    def minor(self) -> int | None:
         """
         Get the minor version.
 
@@ -75,7 +78,7 @@ class Version:  # pylint: disable=too-many-instance-attributes
         return self.__minor
 
     @property
-    def patch(self) -> Optional[int]:
+    def patch(self) -> int | None:
         """
         Get the patch version.
 
@@ -84,7 +87,7 @@ class Version:  # pylint: disable=too-many-instance-attributes
         return self.__patch
 
     @property
-    def qualifier(self) -> Optional[str]:
+    def qualifier(self) -> str | None:
         """
         Get the qualifier.
 
@@ -132,7 +135,7 @@ class Version:  # pylint: disable=too-many-instance-attributes
         """
         return self.__valid if self.__valid is not None else False
 
-    def is_valid_qualifier(self) -> tuple[bool, Optional[str]]:
+    def is_valid_qualifier(self) -> tuple[bool, str | None]:
         """
         Validate if the qualifier matches allowed patterns.
 
@@ -161,7 +164,7 @@ class Version:  # pylint: disable=too-many-instance-attributes
         error_msg += "Allowed qualifiers are: SNAPSHOT, ALPHA, BETA, RC1-RC99, RELEASE, HF1-HF99"
         return False, error_msg
 
-    def get_qualifier_precedence(self) -> tuple[int, int]:  # pylint: disable=too-many-return-statements
+    def get_qualifier_precedence(self) -> tuple[int, int]:  # noqa: PLR0911
         """
         Get the precedence value for the qualifier.
 

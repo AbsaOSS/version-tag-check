@@ -16,14 +16,13 @@
 
 import operator
 from collections.abc import Callable
-from typing import Optional
 
 import pytest
 
 from version_tag_check.version import Version
 
-
 # is_valid_format
+
 
 def test_is_valid_format_true() -> None:
     version = Version("v10.20.30")
@@ -38,6 +37,7 @@ def test_is_valid_format_false() -> None:
 
 
 # __eq__
+
 
 @pytest.mark.parametrize(
     "left, right, expected",
@@ -54,6 +54,7 @@ def test_equality(left: str, right: str, expected: bool) -> None:
 
 # __lt__
 
+
 @pytest.mark.parametrize(
     "left, right, expected",
     [
@@ -68,6 +69,7 @@ def test_less_than(left: str, right: str, expected: bool) -> None:
 
 
 # __gt__
+
 
 @pytest.mark.parametrize(
     "left, right, expected",
@@ -84,6 +86,7 @@ def test_greater_than(left: str, right: str, expected: bool) -> None:
 
 # __eq__, __lt__, __gt__ with a value that is not a Version
 
+
 @pytest.mark.parametrize(
     "compare, other",
     [
@@ -99,11 +102,12 @@ def test_compare_with_non_version(compare: Callable[[Version, object], bool], ot
 
 # __str__
 
+
 def test_str_representation_no_v_prefix() -> None:
     version_str = "1.2.3"
     version = Version(version_str)
 
-    assert version.is_valid_format() == False
+    assert version.is_valid_format() is False
     assert str(version) == "vx.x.x"
 
 
@@ -115,6 +119,7 @@ def test_str_representation_v_prefix() -> None:
 
 
 # Qualifier parsing tests
+
 
 @pytest.mark.parametrize(
     "version_str, qualifier",
@@ -130,7 +135,7 @@ def test_str_representation_v_prefix() -> None:
         ("v1.0.0-HF10", "HF10"),
     ],
 )
-def test_parse_version_qualifier(version_str: str, qualifier: Optional[str]) -> None:
+def test_parse_version_qualifier(version_str: str, qualifier: str | None) -> None:
     version = Version(version_str)
 
     assert version.is_valid_format() is True
@@ -142,11 +147,11 @@ def test_parse_version_qualifier(version_str: str, qualifier: Optional[str]) -> 
 @pytest.mark.parametrize(
     "version_str",
     [
-        "v1.0.0-snapshot",      # lowercase qualifier
-        "v1.0.0-alpha",         # lowercase qualifier
-        "v1.0.0-rc1",           # lowercase qualifier
-        "v1.0.0-hf1",           # lowercase qualifier
-        "v1.0.0-",              # qualifier missing after the hyphen
+        "v1.0.0-snapshot",  # lowercase qualifier
+        "v1.0.0-alpha",  # lowercase qualifier
+        "v1.0.0-rc1",  # lowercase qualifier
+        "v1.0.0-hf1",  # lowercase qualifier
+        "v1.0.0-",  # qualifier missing after the hyphen
         "v1.0.0-RC1-SNAPSHOT",  # two qualifiers
     ],
 )
@@ -155,6 +160,7 @@ def test_parse_version_qualifier_invalid_format(version_str: str) -> None:
 
 
 # Qualifier validation tests
+
 
 @pytest.mark.parametrize(
     "version_str",
@@ -182,16 +188,16 @@ def test_validate_qualifier_valid(version_str: str) -> None:
 @pytest.mark.parametrize(
     "qualifier",
     [
-        "RC",         # number required
-        "RC0",        # below RC1
-        "RC001",      # leading zeros not allowed
-        "RC100",      # above RC99
-        "HF",         # number required
-        "HF0",        # below HF1
-        "HF001",      # leading zeros not allowed
-        "HF100",      # above HF99
+        "RC",  # number required
+        "RC0",  # below RC1
+        "RC001",  # leading zeros not allowed
+        "RC100",  # above RC99
+        "HF",  # number required
+        "HF0",  # below HF1
+        "HF001",  # leading zeros not allowed
+        "HF100",  # above HF99
         "SNAPSHOT1",  # SNAPSHOT takes no number
-        "BETA1",      # BETA takes no number
+        "BETA1",  # BETA takes no number
         "UNKNOWN",
     ],
 )
@@ -200,18 +206,18 @@ def test_validate_qualifier_invalid(qualifier: str) -> None:
 
     assert is_valid is False
     assert error == (
-        f"Invalid qualifier '{qualifier}'. "
-        "Allowed qualifiers are: SNAPSHOT, ALPHA, BETA, RC1-RC99, RELEASE, HF1-HF99"
+        f"Invalid qualifier '{qualifier}'. Allowed qualifiers are: SNAPSHOT, ALPHA, BETA, RC1-RC99, RELEASE, HF1-HF99"
     )
 
 
 # Qualifier comparison tests
 
+
 def test_comparison_numeric_precedence_over_qualifier() -> None:
     """Test that numeric version takes precedence over qualifiers"""
     v1 = Version("v2.0.0-SNAPSHOT")
     v2 = Version("v1.9.9-RELEASE")
-    
+
     assert v1 > v2
     assert v2 < v1
     assert not v1 == v2
@@ -226,19 +232,19 @@ def test_comparison_same_numeric_different_qualifiers() -> None:
     release = Version("v1.0.0-RELEASE")
     bare = Version("v1.0.0")
     hf1 = Version("v1.0.0-HF1")
-    
+
     # Test SNAPSHOT < ALPHA < BETA
     assert snapshot < alpha < beta
-    
+
     # Test BETA < RC1
     assert beta < rc1
-    
+
     # Test RC1 < RELEASE
     assert rc1 < release
-    
+
     # Test RELEASE < bare version
     assert release < bare
-    
+
     # Test bare version < HF1
     assert bare < hf1
 
@@ -248,7 +254,7 @@ def test_comparison_rc_numeric_ordering() -> None:
     rc1 = Version("v1.0.0-RC1")
     rc2 = Version("v1.0.0-RC2")
     rc10 = Version("v1.0.0-RC10")
-    
+
     assert rc1 < rc2 < rc10
     assert rc10 > rc2 > rc1
 
@@ -258,7 +264,7 @@ def test_comparison_hf_numeric_ordering() -> None:
     hf1 = Version("v1.0.0-HF1")
     hf2 = Version("v1.0.0-HF2")
     hf10 = Version("v1.0.0-HF10")
-    
+
     assert hf1 < hf2 < hf10
     assert hf10 > hf2 > hf1
 
@@ -268,7 +274,7 @@ def test_comparison_hotfix_after_bare_version() -> None:
     bare = Version("v1.0.0")
     hf1 = Version("v1.0.0-HF1")
     hf2 = Version("v1.0.0-HF2")
-    
+
     assert bare < hf1 < hf2
 
 
@@ -283,7 +289,7 @@ def test_comparison_full_progression() -> None:
         Version("v1.0.0-RELEASE"),
         Version("v1.0.0"),
     ]
-    
+
     # Verify each version is less than the next
     for i in range(len(versions) - 1):
         assert versions[i] < versions[i + 1], f"{versions[i]} should be < {versions[i + 1]}"
@@ -298,7 +304,7 @@ def test_comparison_with_hotfixes() -> None:
         Version("v1.0.0-HF1"),
         Version("v1.0.0-HF2"),
     ]
-    
+
     # Verify each version is less than the next
     for i in range(len(versions) - 1):
         assert versions[i] < versions[i + 1], f"{versions[i]} should be < {versions[i + 1]}"
@@ -309,7 +315,7 @@ def test_comparison_equality_with_qualifiers() -> None:
     v1 = Version("v1.0.0-SNAPSHOT")
     v2 = Version("v1.0.0-SNAPSHOT")
     v3 = Version("v1.0.0-ALPHA")
-    
+
     assert v1 == v2
     assert not v1 == v3
     assert not v2 == v3
@@ -319,7 +325,7 @@ def test_comparison_equality_bare_versions() -> None:
     """Test that bare versions are still equal"""
     v1 = Version("v1.0.0")
     v2 = Version("v1.0.0")
-    
+
     assert v1 == v2
 
 
@@ -329,7 +335,7 @@ def test_comparison_cross_version_with_qualifiers() -> None:
     v2 = Version("v1.0.0-BETA")
     v3 = Version("v1.0.0")
     v4 = Version("v1.1.0-SNAPSHOT")
-    
+
     assert v1 < v2 < v3 < v4
 
 
@@ -337,7 +343,7 @@ def test_comparison_rc99_and_release() -> None:
     """Test boundary condition: RC99 < RELEASE"""
     rc99 = Version("v1.0.0-RC99")
     release = Version("v1.0.0-RELEASE")
-    
+
     assert rc99 < release
 
 
@@ -345,11 +351,12 @@ def test_comparison_hf99_boundary() -> None:
     """Test boundary condition: HF99 is valid and compares correctly"""
     hf1 = Version("v1.0.0-HF1")
     hf99 = Version("v1.0.0-HF99")
-    
+
     assert hf1 < hf99
 
 
 # PEP 440 release candidate "vX.Y.ZrcN"
+
 
 def test_parse_pep440_rc1() -> None:
     version = Version("v0.9.0rc1")
@@ -381,25 +388,25 @@ def test_validate_qualifier_pep440_rc() -> None:
 @pytest.mark.parametrize(
     "version_str",
     [
-        "v0.9.0rc0",       # rc0 left out, as RC0
-        "v0.9.0rc100",     # above rc99
-        "v0.9.0rc01",      # PEP 440 normalises away the leading zero
-        "v0.9.0rc",        # number required
-        "v0.9.0-rc1",      # hyphen not in the normalised spelling
-        "v0.9.0.rc1",      # dot not in the normalised spelling
-        "v0.9.0_rc1",      # underscore not in the normalised spelling
-        "v0.9.0RC1",       # uppercase not in the normalised spelling
-        "v0.9.0Rc1",       # mixed case not in the normalised spelling
-        "v0.9.0c1",        # PEP 440 alternative spelling of rc
-        "v0.9.0pre1",      # PEP 440 alternative spelling of rc
-        "v0.9.0a1",        # PEP 440 alpha not supported
-        "v0.9.0b1",        # PEP 440 beta not supported
+        "v0.9.0rc0",  # rc0 left out, as RC0
+        "v0.9.0rc100",  # above rc99
+        "v0.9.0rc01",  # PEP 440 normalises away the leading zero
+        "v0.9.0rc",  # number required
+        "v0.9.0-rc1",  # hyphen not in the normalised spelling
+        "v0.9.0.rc1",  # dot not in the normalised spelling
+        "v0.9.0_rc1",  # underscore not in the normalised spelling
+        "v0.9.0RC1",  # uppercase not in the normalised spelling
+        "v0.9.0Rc1",  # mixed case not in the normalised spelling
+        "v0.9.0c1",  # PEP 440 alternative spelling of rc
+        "v0.9.0pre1",  # PEP 440 alternative spelling of rc
+        "v0.9.0a1",  # PEP 440 alpha not supported
+        "v0.9.0b1",  # PEP 440 beta not supported
         "v0.9.0rc1.post1",  # PEP 440 post-release not supported
         "v0.9.0rc1.dev1",  # PEP 440 development release not supported
         "v0.9.0rc1+local",  # PEP 440 local version not supported
         "v0.9.0rc1-SNAPSHOT",  # combined qualifiers
-        "v0.9.0-RC1rc1",   # combined spellings
-        "0.9.0rc1",        # v prefix required
+        "v0.9.0-RC1rc1",  # combined spellings
+        "0.9.0rc1",  # v prefix required
     ],
 )
 def test_parse_pep440_rc_invalid(version_str: str) -> None:
