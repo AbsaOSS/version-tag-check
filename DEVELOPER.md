@@ -300,7 +300,7 @@ All flows rely on:
 Before you start, make sure you:
 
 1. Have read `.github/copilot-instructions.md` and `.github/copilot-review-rules.md`.
-2. Use `SPEC.md` and `TASKS.md` for any non‑trivial feature.
+2. Have a GitHub issue with clear acceptance criteria for any non‑trivial feature.
 3. Know which agent to use for the activity (planning, coding, testing, review).
 
 ---
@@ -323,13 +323,13 @@ Use this flow when you:
 
    - For epics or larger changes:
      ```markdown
-     @copilot (Architect agent) Based on this issue and SPEC.md, outline a 3–5 step plan.
+     @copilot (Architect agent) Based on this issue, outline a 3–5 step plan.
      ```
 
 3. **Implement small changes**
 
    ```markdown
-   @copilot Using .github/copilot-instructions.md, update this file to satisfy TASKS.md item 2.
+   @copilot Using .github/copilot-instructions.md, update this file to satisfy the acceptance criteria of issue #<number>.
 
 ---
 ### Flow B – Local IDE (VS Code) Chat
@@ -338,9 +338,9 @@ Use this flow for everyday development on your machine.
 
 **Typical steps**
 
-1. Start from SPEC/TASKS
+1. Start from the issue
     ```
-    @copilot Here is SPEC.md and TASKS.md. Help me implement tasks one by one, starting from task 1. After each task, propose tests before moving on.
+    @copilot Here is issue #<number>. Split it into small tasks and help me implement them one by one. After each task, propose tests before moving on.
     ```
 
 2. Choose the right agent
@@ -355,7 +355,7 @@ Use this flow for everyday development on your machine.
 
 4. Prepare PR and push
     - Keep PRs small and focused.
-    - Link SPEC/TASKS and issues in the PR description.
+    - Link the issues in the PR description.
 
 5. Use Copilot review in GitHub
     - Then follow Flow A’s review steps.
@@ -376,7 +376,7 @@ Use this flow when you:
 2. Explore or clarify before coding
     - Examples:
       ```markdown
-      I’m working on <feature> in <repo>. Here is SPEC.md and TASKS.md.
+      I’m working on <feature> in <repo>. Here is the issue: <link>.
       Summarise the current design and suggest any risky areas to watch.
       ```
       ```markdown
@@ -388,7 +388,7 @@ Use this flow when you:
     - Keep the conversation focused on:
       - Clarifying requirements and edge cases.
       - Proposing plans and test strategies.
-      - Generating drafts for SPEC/TASKS or docs.
+      - Generating drafts for issues or docs.
 4. Hand off to IDE or Codespace
     - Once you have a plan or code snippets:
       - Copy relevant parts into local files or a branch in a Codespace.

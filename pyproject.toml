@@ -1,7 +1,7 @@
 [project]
 name = "version-tag-check"
-# Placeholder required by the [project] table. Releases are versioned by Git tags only.
-version = "0.0.0"
+# The release this code belongs to, without the "v" of the Git tag. Bump it before drafting a release.
+version = "1.1.0"
 description = "GitHub Action that validates semantic version tags against the tags of a GitHub repository."
 requires-python = ">=3.11"
 # Runtime dependencies: the only packages the composite action installs for its users.
