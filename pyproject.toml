@@ -11,7 +11,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-	"mypy==2.4.1",
+	"mypy==2.5.0",
 	"pytest==9.2.0",
 	"pytest-cov==7.1.0",
 	"pytest-mock==3.17.0",
@@ -70,6 +70,10 @@ max-statements = 50
 
 [tool.coverage.run]
 omit = ["tests/*", "main.py", "version_tag_check/github_repository.py"]
+
+[tool.coverage.report]
+# The total is rounded to this precision before the minimum is checked; with 0, a total of 79.6 % would pass.
+precision = 2
 
 [tool.mypy]
 check_untyped_defs = true

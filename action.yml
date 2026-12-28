@@ -54,20 +54,15 @@ runs:
         fi
       shell: bash
 
-    # pip fetches the hash-pinned uv from uv-bootstrap.txt into a temporary directory, so the caller's PATH
-    # stays untouched and no third-party action runs in the caller's job. uv then installs only the runtime
-    # dependencies pinned in uv.lock into a venv inside the action directory, using the Python interpreter
-    # that passed the version check above.
+    # Only the runtime dependencies are installed, pinned with hashes in requirements-action.txt (exported from
+    # uv.lock). The venv brings its own pip, and pip honors the package index configured by the caller. The venv is
+    # in the action directory, so the caller's workspace and PATH stay untouched.
     - name: Install Python dependencies
       run: |
-        python_bin=$(python -c 'import sys; print(sys.executable)')
-        uv_dir=$(mktemp -d "${RUNNER_TEMP:-/tmp}/version-tag-check-uv.XXXXXX")
-
-        python -m pip install --disable-pip-version-check --require-hashes --no-deps --only-binary=:all: \
-          --target "$uv_dir" -r "$GITHUB_ACTION_PATH/uv-bootstrap.txt"
-
-        UV_PROJECT_ENVIRONMENT="$GITHUB_ACTION_PATH/.venv" "$uv_dir/bin/uv" sync --frozen --no-dev \
-          --project "$GITHUB_ACTION_PATH" --python "$python_bin"
+        python -m venv "$GITHUB_ACTION_PATH/.venv"
+        source "$GITHUB_ACTION_PATH/.venv/bin/activate"
+        python -m pip install --disable-pip-version-check --require-hashes \
+          -r "$GITHUB_ACTION_PATH/requirements-action.txt"
       shell: bash
 
     - name: Call version tag check logic

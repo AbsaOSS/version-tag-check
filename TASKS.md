@@ -320,7 +320,7 @@ Ensure all new code meets project quality standards.
 **Acceptance Criteria:**
 - Ruff formatting applied: `make format`
 - Ruff lint passes: `make lint`
-- Mypy passes: `make mypy`
+- Mypy passes: `make types`
 - All public APIs have type hints
 - All public APIs have docstrings following project conventions
 - No new linting warnings introduced
@@ -534,7 +534,7 @@ The implementation is complete when:
 
 - ✅ All tasks in Phases 1-6 are completed
 - ✅ All tests pass with ≥80% code coverage
-- ✅ Code quality checks pass (`make check`)
+- ✅ Code quality checks pass (`make qa`)
 - ✅ Documentation is updated and accurate
 - ✅ Specification requirements are fully implemented
 - ✅ Action successfully validates tags with qualifiers

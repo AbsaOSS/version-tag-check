@@ -26,10 +26,10 @@ The project uses [uv](https://docs.astral.sh/uv/) for the Python environment and
 ### Set Up Python Environment
 
 ```shell
-make setup
+make install
 ```
 
-`make setup` runs `uv sync --locked`. It creates `.venv` and installs the runtime and dev dependencies pinned in `uv.lock`.
+`make install` runs `uv sync --locked`. It creates `.venv` and installs the runtime and dev dependencies pinned in `uv.lock`.
 You don't need to activate the environment: every Make target runs its tool through `uv run`.
 To call a tool yourself, prefix it with `uv run`, e.g. `uv run pytest tests/unit/test_version.py`.
 
@@ -37,19 +37,29 @@ To call a tool yourself, prefix it with `uv run`, e.g. `uv run pytest tests/unit
 ## Quality Gates with Make
 
 The `Makefile` holds every quality gate. CI (`.github/workflows/test.yml`) runs the same targets, one per job,
-so a passing `make check` means the pull request checks pass too.
+so a passing `make qa` means the quality gates pass there too.
 
-| Target                  | What it runs                                                    | CI job            |
-|-------------------------|-----------------------------------------------------------------|-------------------|
-| `make setup`            | `uv sync --locked`                                              | -                 |
-| `make lint`             | Ruff lint, security (`S`) and complexity (`C90`) rules included | Ruff Lint         |
-| `make format`           | Ruff formatter, rewrites the files                              | -                 |
-| `make format-check`     | Ruff formatter in check mode                                    | Ruff Format Check |
-| `make mypy`             | mypy over the whole repository, tests included                  | Mypy Type Check   |
-| `make test-unit`        | Unit tests with coverage, failing under 80 %                    | Unit Tests        |
-| `make test-integration` | Integration tests                                               | Integration Tests |
-| `make audit`            | `uv audit` of the runtime and dev dependencies                  | Dependency Audit  |
-| `make check`            | Every gate above, in this order                                 | -                 |
+| Target                    | What it runs                                                               | CI job                    |
+|---------------------------|----------------------------------------------------------------------------|---------------------------|
+| `make all`                | `make install`, then `make qa`                                             | -                         |
+| `make install`            | `uv sync --locked`                                                         | -                         |
+| `make lint`               | Ruff lint, security (`S`) and complexity (`C90`) rules included            | Ruff Lint                 |
+| `make security`           | Only the Ruff security rules (`S`)                                         | part of Ruff Lint         |
+| `make complexity`         | Only the Ruff complexity rules (`C90`)                                     | part of Ruff Lint         |
+| `make format`             | Ruff fixes, import sorting included, and the formatter; rewrites the files | -                         |
+| `make format-check`       | Ruff formatter in check mode                                               | Ruff Format Check         |
+| `make types`              | mypy over the whole repository, tests included                             | Mypy Type Check           |
+| `make test`               | Unit tests without coverage                                                | -                         |
+| `make coverage`           | Unit tests with coverage, failing under 80 %                               | Unit Tests                |
+| `make coverage-html`      | Same as `make coverage`, plus an HTML report                               | -                         |
+| `make test-integration`   | Integration tests                                                          | Integration Tests         |
+| `make audit`              | `uv audit` of the runtime and dev dependencies                             | Dependency Audit          |
+| `make requirements`       | Regenerates `requirements-action.txt` from `uv.lock`                       | -                         |
+| `make requirements-check` | Compares `requirements-action.txt` with `uv.lock`                          | Action Requirements Check |
+| `make qa`                 | Every quality gate, as CI does                                             | -                         |
+
+CI runs the unit and integration tests on Python 3.11, the lowest supported version, and on 3.13.
+The `Action Test` job has no Make target: it runs the action itself against this repository's tags.
 
 Run `make` or `make help` to list the targets.
 
@@ -119,14 +129,10 @@ See `[tool.ruff.lint.per-file-ignores]` in `pyproject.toml`.
 ```shell
 make lint           # lint
 make format-check   # check the formatting
-make format         # reformat the files
+make format         # apply fixes, sort imports and reformat the files
 ```
 
-Ruff can fix many lint findings by itself:
-
-```shell
-uv run ruff check --fix .
-```
+`make format` also applies the lint fixes that Ruff considers safe. `make lint` reports what is left.
 
 To check a specific file, follow the pattern `uv run ruff check <path_to_file>/<name_of_file>.py`.
 
@@ -160,7 +166,7 @@ so every function, method, test, fixture and helper needs parameter types and a 
 
 Run my[py] on all files in the project.
 ```shell
-make mypy
+make types
 ```
 
 To run my[py] check on a specific file, follow the pattern `uv run mypy <path_to_file>/<name_of_file>.py`.
@@ -212,7 +218,7 @@ make test-integration
 Run everything except integration tests:
 
 ```shell
-uv run pytest -v -m "not integration" tests/
+make test
 ```
 
 ---
@@ -221,11 +227,11 @@ uv run pytest -v -m "not integration" tests/
 This project uses the [pytest-cov](https://pypi.org/project/pytest-cov/) plugin to generate test coverage reports.
 The objective of the project is to achieve a minimum score of 80 %. We do exclude the `tests/` file from the coverage report.
 
-`make test-unit` runs the unit tests with coverage and fails when it drops under 80 %.
+`make coverage` runs the unit tests with coverage and fails when it drops under 80 %.
 
 To also generate an HTML report, run the following command:
 ```shell
-uv run pytest --cov=. -m "not integration" tests/ --cov-fail-under=80 --cov-report=html
+make coverage-html
 ```
 
 See the coverage report on the path:
@@ -261,12 +267,12 @@ uv lock                               # update uv.lock after editing pyproject.t
 
 Commit `pyproject.toml` and `uv.lock` together. Dependabot (`.github/dependabot.yml`) proposes weekly updates for both.
 
-The uv version itself is pinned in two places, which must stay in sync:
+The action installs its runtime dependencies with pip from `requirements-action.txt`, which is generated from `uv.lock`.
+Run `make requirements` after every change of the runtime dependencies and commit the file too.
+A Dependabot pull request that changes them fails `Action Requirements Check` until you do so on its branch.
 
-- `.github/workflows/test.yml` (`UV_VERSION`) for CI. Bump it together with `astral-sh/setup-uv`:
-  the pinned setup-uv verifies the uv download only against the checksums it ships with.
-- `uv-bootstrap.txt` for the action. `action.yml` installs this uv for its users with `pip --require-hashes`
-  into a temporary directory. The file header shows how to regenerate the hashes.
+The uv version for CI is pinned in `.github/actions/setup-dev-python-env/action.yml`. Bump it together with
+`astral-sh/setup-uv` there: the pinned setup-uv verifies the uv download only against the checksums it ships with.
 
 ---
 ## Releasing
