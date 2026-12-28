@@ -56,7 +56,7 @@ so a passing `make qa` means the quality gates pass there too.
 | `make audit`              | `uv audit` of the runtime and dev dependencies                             | Dependency Audit          |
 | `make qa`                 | Every quality gate, as CI does                                             | -                         |
 
-CI runs the unit and integration tests on Python 3.11, the lowest supported version, and on 3.13.
+CI runs the unit and integration tests on Python 3.11, the lowest supported version, and on 3.14.
 The `Action Test` job has no Make target: it runs the action itself against this repository's tags.
 
 Run `make` or `make help` to list the targets.

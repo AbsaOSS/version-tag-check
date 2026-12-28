@@ -88,7 +88,7 @@ jobs:
       fail-fast: false
       matrix:
         # Lowest supported version and the version the other jobs use
-        python-version: [ '3.11', '3.13' ]
+        python-version: [ '3.11', '3.14' ]
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -110,7 +110,7 @@ jobs:
       fail-fast: false
       matrix:
         # Lowest supported version and the version the other jobs use
-        python-version: [ '3.11', '3.13' ]
+        python-version: [ '3.11', '3.14' ]
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -147,7 +147,7 @@ jobs:
       fail-fast: false
       matrix:
         # Lowest supported version and the version the other jobs use
-        python-version: [ '3.11', '3.13' ]
+        python-version: [ '3.11', '3.14' ]
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
